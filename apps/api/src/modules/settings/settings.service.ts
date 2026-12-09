@@ -26,8 +26,9 @@ export type BackupRequest = v.InferOutput<typeof backupRequestSchema>;
 
 export type SettingsService = {
   get(): Promise<Settings>;
+  /** `actor: null` is the system: Testate Core's boot sync of its file (decision log Q2). */
   update(
-    actor: Actor,
+    actor: Actor | null,
     patch: SettingsPatch,
     meta: RequestMeta
   ): Promise<Settings & { disabled_adapters?: string[] }>;
@@ -183,7 +184,7 @@ export function createSettingsService(deps: SettingsDeps): SettingsService {
         throw conflict("store.s3 is set by the environment", { key: "store.s3" });
       const leaves = leavesOf(v.parse(jsonObjectSchema, JSON.parse(JSON.stringify(rest))));
       if (store !== undefined) {
-        await writeS3Settings(deps.repo, deps.ring, store.s3, actor.id, nowIso());
+        await writeS3Settings(deps.repo, deps.ring, store.s3, actor?.id ?? null, nowIso());
         leaves.push(["store.s3", "updated"]);
       }
       const blocked = leaves.find(([key]) => locked().includes(key));
@@ -193,7 +194,7 @@ export function createSettingsService(deps: SettingsDeps): SettingsService {
       const at = nowIso();
       deps.repo.setMany(
         leaves.filter(([key]) => key !== "store.s3"),
-        actor.id,
+        actor?.id ?? null,
         at
       );
       const after = read();
