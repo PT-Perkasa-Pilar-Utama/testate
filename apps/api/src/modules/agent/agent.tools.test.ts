@@ -54,6 +54,7 @@ function queryToolDeps(query: DataService["query"]): AgentToolDeps {
     diffs: unused(),
     storage: unused(),
     logs: unused(),
+    readings: unused(),
     jobs: unused(),
     // SAFETY: `runTool` calls `audit.record` on every path; the rest of AuditService is unused.
     audit: { ...unused<AuditService>(), record: () => undefined },

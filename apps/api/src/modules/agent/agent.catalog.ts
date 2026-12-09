@@ -13,6 +13,7 @@ import type { JobsService } from "../jobs/jobs.service.ts";
 import type { LogsService } from "../logs/logs.service.ts";
 import type { ProjectsRepository } from "../projects/projects.repository.ts";
 import type { ProjectsService } from "../projects/projects.service.ts";
+import type { ReadingsService } from "../readings/readings.service.ts";
 import type { StatesService } from "../states/states.service.ts";
 import type { StorageService } from "../storage/storage.service.ts";
 import type { AgentContext } from "./agent.service.ts";
@@ -28,6 +29,7 @@ export type AgentToolDeps = {
   diffs: DiffsService;
   storage: StorageService;
   logs: LogsService;
+  readings: Pick<ReadingsService, "list" | "series">;
   jobs: Pick<JobsService, "get" | "wait">;
   audit: AuditService;
 };

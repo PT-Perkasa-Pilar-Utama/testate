@@ -25,6 +25,8 @@ const FULL_TOOLS = [
   "list_files",
   "preview_file",
   "read_logs",
+  "get_latest_reading",
+  "get_reading_series",
   "run_write_query",
   "end_write_session",
   "take_snapshot",
@@ -46,6 +48,8 @@ const CORE_TOOLS = [
   "get_row",
   "run_readonly_query",
   "read_logs",
+  "get_latest_reading",
+  "get_reading_series",
 ];
 
 const service = createAgentService("0.1.0");

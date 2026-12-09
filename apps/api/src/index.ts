@@ -247,6 +247,7 @@ export async function boot(env: Readonly<Record<string, string | undefined>>): P
         adaptersRepo: wiring.adapters,
         storage,
         logs,
+        readings,
         jobs,
         audit,
         ...core,

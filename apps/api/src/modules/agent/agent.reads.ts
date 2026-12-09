@@ -4,7 +4,7 @@
  * jobs, storage or a write path, so Core can register this set and nothing else.
  */
 import type { JsonObject, JsonValue, QueryRequest, Role, TableSchema } from "@testate/shared";
-import { jsonValueSchema, mongoOperationSchema } from "@testate/shared";
+import { AGENT_TOOL_INPUTS, jsonValueSchema, mongoOperationSchema } from "@testate/shared";
 import * as v from "valibot";
 
 import type { RowFilter } from "../../lib/engines/index.ts";
@@ -13,11 +13,15 @@ import type { AdapterRecord } from "../adapters/adapters.repository.ts";
 import { parseFilter } from "../data/data.handler.ts";
 import type { DataService } from "../data/data.service.ts";
 import type { AgentToolDeps, Tool } from "./agent.catalog.ts";
+import type { SeriesQuery } from "../readings/readings.service.ts";
 import { AGENT_CAPS, cap, json, optional, text } from "./agent.catalog.ts";
 import { logTools } from "./agent.logs.ts";
 import type { AgentContext } from "./agent.service.ts";
 
-export type ReadToolDeps = Pick<AgentToolDeps, "projects" | "adapters" | "data" | "logs"> & {
+export type ReadToolDeps = Pick<
+  AgentToolDeps,
+  "projects" | "adapters" | "data" | "logs" | "readings"
+> & {
   /** What `help` answers. The full product and Core describe different tool sets. */
   guide: (role: Role) => string;
 };
@@ -31,7 +35,9 @@ export type ReadToolName =
   | "page_rows"
   | "get_row"
   | "run_readonly_query"
-  | "read_logs";
+  | "read_logs"
+  | "get_latest_reading"
+  | "get_reading_series";
 
 function tableOf(schema: { tables: TableSchema[] }, wanted: string): TableSchema {
   const table = schema.tables.find(
@@ -196,5 +202,18 @@ export function readTools(deps: ReadToolDeps): Record<ReadToolName, Tool> {
       });
     },
     ...logTools(deps),
+    get_latest_reading: async (args, _ctx, scope) => {
+      const input = v.parse(AGENT_TOOL_INPUTS.get_latest_reading, args);
+      const page = await deps.readings.list(scope.project(input.project).slug, 1);
+      return json(page.rows[0] ?? null);
+    },
+    get_reading_series: async (args, _ctx, scope) => {
+      const input = v.parse(AGENT_TOOL_INPUTS.get_reading_series, args);
+      const window: SeriesQuery = {};
+      if (input.from !== undefined) window.from = input.from;
+      if (input.to !== undefined) window.to = input.to;
+      if (input.step !== undefined) window.step = input.step;
+      return json(await deps.readings.series(scope.project(input.project).slug, window));
+    },
   };
 }

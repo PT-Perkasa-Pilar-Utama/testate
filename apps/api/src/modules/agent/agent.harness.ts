@@ -17,6 +17,10 @@ import { createProjectsService } from "../projects/projects.service.ts";
 import { createLogsService } from "../logs/logs.service.ts";
 import { createStatesService } from "../states/states.service.ts";
 import type { StatesService } from "../states/states.service.ts";
+import { createReadingsRepository } from "../readings/readings.repository.ts";
+import { createReadingsService } from "../readings/readings.service.ts";
+import type { ReadingsService } from "../readings/readings.service.ts";
+import { readingSources } from "../readings/readings.sources.ts";
 import { createStorageService } from "../storage/storage.service.ts";
 import type { AgentContext, AgentRuntime } from "./agent.service.ts";
 import { coreAgentGuide } from "./agent.guide.ts";
@@ -36,6 +40,8 @@ export type Harness = {
   /** The services behind get_state and diff_summary, so a spec can create what they read. */
   diffs: DiffsService;
   states: StatesService;
+  /** Monitor's service, so a spec can take the sample the reading tools read. */
+  readings: ReadingsService;
 };
 
 export async function createHarness(): Promise<Harness> {
@@ -88,6 +94,18 @@ export async function createHarness(): Promise<Harness> {
     now: harness.now,
   });
   const logs = createLogsService(logsDepsOf(harness));
+  const readings = createReadingsService({
+    repo: createReadingsRepository(harness.db),
+    projects: harness.projectsRepo,
+    adapters: harness.repo,
+    ...readingSources({
+      engines: harness.engines,
+      ring: harness.ring,
+      files: harness.files,
+      pause: async () => {},
+    }),
+    now: harness.now,
+  });
   const runtime = createAgentTools({
     mode: "full",
     deps: {
@@ -106,6 +124,7 @@ export async function createHarness(): Promise<Harness> {
         now: harness.now,
       }),
       logs,
+      readings,
       audit: harness.audit,
       checkouts,
       jobs: harness.runtime.jobs,
@@ -120,6 +139,7 @@ export async function createHarness(): Promise<Harness> {
       adaptersRepo: harness.repo,
       data,
       logs,
+      readings,
       audit: harness.audit,
       guide: coreAgentGuide,
     },
@@ -157,6 +177,7 @@ export async function createHarness(): Promise<Harness> {
     // tool nobody can test.
     diffs,
     states,
+    readings,
   };
 }
 
