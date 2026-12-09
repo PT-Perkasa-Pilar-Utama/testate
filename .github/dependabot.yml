@@ -9,6 +9,10 @@ updates:
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+    # @types/bun has to match the Bun the binary is built with, and Bun stays on 1.4.2 until a
+    # stable release ships --trim (#133). Remove this when #133 moves Bun.
+    ignore:
+      - dependency-name: "@types/bun"
   # pm2 for the release smoke test (scripts/binary/smoke-service.sh), pinned by its own lockfile.
   - package-ecosystem: "npm"
     directory: "/scripts/binary/pm2"
