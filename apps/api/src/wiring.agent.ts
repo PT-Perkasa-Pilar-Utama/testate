@@ -13,5 +13,9 @@ export function agentHandlers(
   tools: AgentToolDeps,
   deps: Parameters<typeof createAgentHandlers>[2]
 ): AgentHandlers {
-  return createAgentHandlers(createAgentService(VERSION), createAgentTools(tools), deps);
+  return createAgentHandlers(
+    createAgentService(VERSION),
+    createAgentTools({ mode: "full", deps: tools }),
+    deps
+  );
 }

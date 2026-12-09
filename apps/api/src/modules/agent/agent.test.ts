@@ -21,6 +21,7 @@ function readResourceStub(uri: string): Promise<{ uri: string }> {
   return uri === MISSING_URI ? Promise.reject(notFound("resource")) : Promise.resolve({ uri });
 }
 const runtime: AgentRuntime = {
+  toolNames: new Set(AGENT_TOOL_NAMES),
   runTool: async (name) => ({ tool: name }),
   listResources: async () => [
     { uri: "testate://projects/shop/states", name: "shop states", mimeType: "application/json" },

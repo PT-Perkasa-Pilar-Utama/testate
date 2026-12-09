@@ -19,12 +19,15 @@ import { createStatesService } from "../states/states.service.ts";
 import type { StatesService } from "../states/states.service.ts";
 import { createStorageService } from "../storage/storage.service.ts";
 import type { AgentContext, AgentRuntime } from "./agent.service.ts";
+import { coreAgentGuide } from "./agent.guide.ts";
 import { createAgentTools } from "./agent.tools.ts";
 import { logsDepsOf } from "../../../test/logs.ts";
 
 export type Harness = {
   harness: AdaptersHarness;
   runtime: AgentRuntime;
+  /** The same services as Testate Core wires them: the read set alone (Q5). */
+  core: AgentRuntime;
   adapterId: string;
   /** A viewer agent token, which is what every agent token used to be. */
   ctx: AgentContext;
@@ -84,25 +87,42 @@ export async function createHarness(): Promise<Harness> {
     jobs: harness.runtime.jobs,
     now: harness.now,
   });
+  const logs = createLogsService(logsDepsOf(harness));
   const runtime = createAgentTools({
-    projects,
-    projectsRepo: harness.projectsRepo,
-    adapters: harness.adapters,
-    adaptersRepo: harness.repo,
-    data,
-    states,
-    diffs,
-    storage: createStorageService({
-      projects: harness.projectsRepo,
-      files: harness.files,
-      hostKeys: harness.hostKeys,
+    mode: "full",
+    deps: {
+      projects,
+      projectsRepo: harness.projectsRepo,
+      adapters: harness.adapters,
+      adaptersRepo: harness.repo,
+      data,
+      states,
+      diffs,
+      storage: createStorageService({
+        projects: harness.projectsRepo,
+        files: harness.files,
+        hostKeys: harness.hostKeys,
+        audit: harness.audit,
+        now: harness.now,
+      }),
+      logs,
       audit: harness.audit,
-      now: harness.now,
-    }),
-    logs: createLogsService(logsDepsOf(harness)),
-    audit: harness.audit,
-    checkouts,
-    jobs: harness.runtime.jobs,
+      checkouts,
+      jobs: harness.runtime.jobs,
+    },
+  });
+  const core = createAgentTools({
+    mode: "core",
+    deps: {
+      projects,
+      projectsRepo: harness.projectsRepo,
+      adapters: harness.adapters,
+      adaptersRepo: harness.repo,
+      data,
+      logs,
+      audit: harness.audit,
+      guide: coreAgentGuide,
+    },
   });
   const actor: Actor = {
     kind: "token",
@@ -128,6 +148,7 @@ export async function createHarness(): Promise<Harness> {
   return {
     harness,
     runtime,
+    core,
     adapterId: adapter.id,
     ctx: { actor, scope: null, meta: TEST_META },
     tester,

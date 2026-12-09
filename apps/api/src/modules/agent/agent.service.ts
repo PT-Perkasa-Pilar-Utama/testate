@@ -29,6 +29,8 @@ export type Resource = { uri: string; name: string; mimeType: string };
 
 /** The read paths behind the protocol; tools and resources never reach a write path. */
 export type AgentRuntime = {
+  /** The tools this surface registered; `tools/list` and `tools/call` know no other name. */
+  toolNames: ReadonlySet<string>;
   runTool(name: string, args: JsonObject, ctx: AgentContext): Promise<JsonValue>;
   listResources(ctx: AgentContext): Promise<Resource[]>;
   readResource(uri: string, ctx: AgentContext): Promise<JsonValue>;
@@ -60,12 +62,17 @@ function error(
     : { jsonrpc: "2.0", id, error: { code, message, data } };
 }
 
-function toolList(): JsonValue {
-  return [...TOOLS.entries()].map(([name, schema]) => ({
-    name,
-    description: TOOL_DESCRIPTIONS.get(name) ?? `Testate read-only tool ${name}`,
-    inputSchema: v.parse(jsonValueSchema, toJsonSchema(schema)),
-  }));
+/** In the shared input order, so a surface lists its tools the way the full product does. */
+function toolList(runtime: AgentRuntime): JsonValue {
+  const unknown = [...runtime.toolNames].filter((name) => !TOOLS.has(name));
+  if (unknown.length > 0) throw new Error(`no input schema for ${unknown.join(", ")}`);
+  return [...TOOLS.entries()]
+    .filter(([name]) => runtime.toolNames.has(name))
+    .map(([name, schema]) => ({
+      name,
+      description: TOOL_DESCRIPTIONS.get(name) ?? `Testate read-only tool ${name}`,
+      inputSchema: v.parse(jsonValueSchema, toJsonSchema(schema)),
+    }));
 }
 
 /** The 01 §1.6 error code and message a caught failure carries, tool call or resource read alike. */
@@ -98,7 +105,8 @@ async function callTool(
   ctx: AgentContext
 ): Promise<JsonRpcResponse> {
   const name = v.safeParse(v.string(), params["name"]);
-  const schema = name.success ? TOOLS.get(name.output) : undefined;
+  const schema =
+    name.success && runtime.toolNames.has(name.output) ? TOOLS.get(name.output) : undefined;
   if (!name.success || schema === undefined) return error(id, ERR_PARAMS, "unknown tool");
   const args = v.safeParse(schema, params["arguments"] ?? {});
   if (!args.success)
@@ -182,7 +190,7 @@ async function dispatch(
     case "ping":
       return { jsonrpc: "2.0", id, result: {} };
     case "tools/list":
-      return { jsonrpc: "2.0", id, result: { tools: toolList() } };
+      return { jsonrpc: "2.0", id, result: { tools: toolList(runtime) } };
     case "tools/call":
       return callTool(id, request.params ?? {}, runtime, ctx);
     case "resources/list":

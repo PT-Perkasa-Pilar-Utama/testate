@@ -258,12 +258,13 @@ describe("agent tools", () => {
 
   it("run_readonly_query reaches the query with dialect mongo when only mongo is given", async () => {
     let seen: QueryRequest | undefined;
-    const runtime = createAgentTools(
-      queryToolDeps((_actor: Actor, _adapterId: string, request: QueryRequest) => {
+    const runtime = createAgentTools({
+      mode: "full",
+      deps: queryToolDeps((_actor: Actor, _adapterId: string, request: QueryRequest) => {
         seen = request;
         return Promise.resolve(QUERY_RESULT);
-      })
-    );
+      }),
+    });
     await runtime.runTool(
       "run_readonly_query",
       {
