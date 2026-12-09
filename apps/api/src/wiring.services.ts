@@ -7,6 +7,7 @@
  * take them as dependencies; what it leaves out is the surface (decision log "What the build found").
  */
 import { join } from "node:path";
+import type { Hono } from "hono";
 
 import {
   bootstrapAdmin,
@@ -65,6 +66,16 @@ import { createUsersService } from "./modules/users/users.service.ts";
 import type { UsersService } from "./modules/users/users.service.ts";
 import { EMBEDDED } from "./embedded.ts";
 import { VERSION } from "./version.ts";
+
+/** What `start` runs: either surface, the full product or Testate Core. */
+export type App = {
+  fetch: Hono["fetch"];
+  port: number;
+  /** Step 10 of 22 §22.2: dispatcher and retention timer start once the listener is up. */
+  start: () => void;
+  /** 22 §22.4: drain running jobs (30 s), then close the sink and the database. */
+  close: () => Promise<void>;
+};
 
 type AuditModule = ReturnType<typeof createAuditModule>;
 type JobsRuntime = ReturnType<typeof createJobsRuntime>;

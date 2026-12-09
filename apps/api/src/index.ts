@@ -15,7 +15,9 @@ import { createIngestHandlers } from "./modules/ingest/ingest.handler.ts";
 import { createReadingsHandlers } from "./modules/readings/readings.handler.ts";
 import { createTimers } from "./wiring.timers.ts";
 import { createServices } from "./wiring.services.ts";
-import { loadConfig } from "./lib/config/index.ts";
+import { bootCore } from "./core.ts";
+import type { App } from "./wiring.services.ts";
+import { coreConfigPath, loadConfig } from "./lib/config/index.ts";
 import { requireReader } from "./lib/http/auth.ts";
 import { errorResponse, hardeningFor, installHardening, notFound } from "./lib/http/index.ts";
 import { mountApiReference, mountOpenApi } from "./lib/openapi.ts";
@@ -41,18 +43,13 @@ import { createUsersHandlers } from "./modules/users/users.handler.ts";
 import { VERSION } from "./version.ts";
 import { run } from "./cli/index.ts";
 
-export type App = {
-  fetch: Hono["fetch"];
-  port: number;
-  /** Step 10 of 22 §22.2: dispatcher and retention timer start once the listener is up. */
-  start: () => void;
-  /** 22 §22.4: drain running jobs (30 s), then close the sink and the database. */
-  close: () => Promise<void>;
-};
+export type { App } from "./wiring.services.ts";
 
 /** Runs the boot sequence and returns the Hono app. Throws a named error on any refusal. */
 export async function boot(env: Readonly<Record<string, string | undefined>>): Promise<App> {
   const config = loadConfig(env);
+  const corePath = coreConfigPath(config);
+  if (corePath !== null) return bootCore(config, corePath);
   const services = await createServices(config);
   const {
     bootId,
