@@ -1,10 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { existsSync, mkdtempSync, statSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import * as v from "valibot";
 
+import { parseCoreConfig } from "../core/core.config.ts";
 import { readEnvFile } from "./envfile.ts";
 import { dataDirFrom, planSetup, portFrom } from "./setup.ts";
 
@@ -27,7 +28,7 @@ const PASSWORD = { TESTATE_ADMIN_PASSWORD: "first-admin-password-1" };
 const keyIn = (home: string): string => v.parse(v.string(), readEnvFile(envFile(home))?.get(KEY));
 
 describe("planSetup", () => {
-  const answers = { dataDir: "/srv/testate", port: "7378", password: null };
+  const answers = { dataDir: "/srv/testate", port: "7378", password: null, corePath: null };
 
   it("keeps an existing key and reports no change when nothing differs", () => {
     const existing = new Map([
@@ -79,6 +80,25 @@ describe("testate setup --yes", () => {
     expect(second.out).toContain("nothing changed");
     expect(statSync(envFile(home)).mode & 0o777).toBe(0o600);
     expect(existsSync(join(home, ".local", "share", "testate"))).toBe(true);
+  });
+
+  it("sets up Testate Core with --core: the mode, the file's path, and its template once", () => {
+    const home = fresh();
+    const run = setup(home, ["--yes", "--core"], PASSWORD);
+    const values = readEnvFile(envFile(home));
+    const core = join(home, ".config", "testate", "testate-core.toml");
+    expect([run.code, values?.get("TESTATE_MODE"), values?.get("TESTATE_CORE_CONFIG")]).toEqual([
+      0,
+      "core",
+      core,
+    ]);
+    expect(statSync(core).mode & 0o777).toBe(0o600);
+    // The template is a file Core starts from: valid, and with no adapter until one is listed.
+    expect(parseCoreConfig(readFileSync(core, "utf8")).adapters).toEqual([]);
+    writeFileSync(core, "[network]\ndeny = []\n");
+    chmodSync(core, 0o600);
+    setup(home, ["--yes", "--core"], PASSWORD);
+    expect(readFileSync(core, "utf8")).toBe("[network]\ndeny = []\n");
   });
 
   it("never prints the key or the password", () => {

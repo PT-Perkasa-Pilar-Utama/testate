@@ -6,6 +6,8 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
+import { CliError } from "./io.ts";
+import { currentOs, defaultEnvFile } from "./paths.ts";
 import type { Env } from "./paths.ts";
 
 export type EnvValues = Map<string, string>;
@@ -51,4 +53,12 @@ export function writeEnvFile(path: string, values: EnvValues, header: readonly s
  */
 export function withEnvFile(processEnv: Env, file: EnvValues | null): Env {
   return file === null ? processEnv : { ...Object.fromEntries(file), ...processEnv };
+}
+
+/** The env file `start` and `token` read: `--env-file`, else the default one when it exists (Q3). */
+export function envFileFor(flag: string | undefined, env: Env): EnvValues | null {
+  const path = flag ?? defaultEnvFile(env, currentOs());
+  const file = path === null ? null : readEnvFile(path);
+  if (flag !== undefined && file === null) throw new CliError(1, `no env file at ${flag}`);
+  return file;
 }
