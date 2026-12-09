@@ -22,6 +22,8 @@ import { createSnapshotRunner } from "../states/states.snapshot.ts";
 import type { QuotaSettings } from "../states/states.snapshot.ts";
 import type { Dispatcher, JobRunner, JobRunnerContext } from "./jobs.dispatcher.ts";
 import type { IngestStore } from "../../lib/logs/ingest/store.ts";
+import { removeAdapter } from "../adapters/adapters.removal.ts";
+import { createAdaptersRepository } from "../adapters/adapters.repository.ts";
 
 export type RunnerDeps = ReturnToInitDeps & {
   db: MetadataDb;
@@ -99,6 +101,7 @@ async function restoreAll(
 /** The runners this build ships: init snapshots and deletions with return to init. */
 export function registerRunners(dispatcher: Dispatcher, deps: RunnerDeps): void {
   const nowIso = (): string => deps.now().toISOString();
+  const adaptersRepo = createAdaptersRepository(deps.db);
 
   const projectDelete: JobRunner = async (ctx) => {
     const { job, progress } = ctx;
@@ -148,22 +151,15 @@ export function registerRunners(dispatcher: Dispatcher, deps: RunnerDeps): void 
     const payload = v.parse(adapterDeletePayload, job.payload);
     const restored = await restoreAll(deps, ctx, [payload]);
     progress({ phase: "remove" });
-    const removed = deps.db
-      .query("UPDATE state_adapters SET removed = 1 WHERE adapter_id = ?")
-      .run(payload.adapter_id).changes;
-    deps.db.query("DELETE FROM adapters WHERE id = ?").run(payload.adapter_id);
-    await deps.ingest.clear(payload.adapter_id);
-    deps.audit.record({
-      actor: actorOf(job),
-      action: "adapter.deleted",
-      target_type: "adapter",
-      target_id: payload.adapter_id,
-      target_label: payload.name,
-      project: { id: job.project_id, slug: payload.slug },
-      adapter: { id: payload.adapter_id, name: payload.name },
-      details: { action: payload.action, manifests_marked: removed, restored },
-      outcome: "succeeded",
-    });
+    const removed = await removeAdapter(
+      { repo: adaptersRepo, ingest: deps.ingest, audit: deps.audit },
+      {
+        adapter: { id: payload.adapter_id, name: payload.name },
+        project: { id: job.project_id, slug: payload.slug },
+        actor: actorOf(job),
+        details: { action: payload.action, restored },
+      }
+    );
     return { status: "succeeded", result: { manifests_marked: removed, restored } };
   };
 

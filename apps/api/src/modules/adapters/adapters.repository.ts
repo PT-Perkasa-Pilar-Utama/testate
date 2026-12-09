@@ -130,6 +130,8 @@ export type AdaptersRepository = {
   setProbe(id: string, probe: ProbeColumns, at: string): void;
   setStatus(id: string, status: Adapter["status"], message: string | null, at: string): void;
   remove(id: string): void;
+  /** Marks the state manifests of an adapter removed, so a state no longer restores it. */
+  markManifestsRemoved(id: string): number;
   statesReferencing(id: string): number;
   endWriteSessions(id: string, at: string): number;
 };
@@ -303,6 +305,9 @@ export function createAdaptersRepository(db: MetadataDb): AdaptersRepository {
     },
     remove(id) {
       db.query("DELETE FROM adapters WHERE id = ?").run(id);
+    },
+    markManifestsRemoved(id) {
+      return db.query("UPDATE state_adapters SET removed = 1 WHERE adapter_id = ?").run(id).changes;
     },
     statesReferencing: (id) =>
       count("SELECT COUNT(*) AS n FROM state_adapters WHERE adapter_id = ?", id),
