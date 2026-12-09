@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { Project } from "@testate/shared";
 
+import { TEST_META } from "../../test/accounts.ts";
 import { PG, createAdaptersHarness } from "../../test/adapters.ts";
 import type { AdaptersHarness } from "../../test/adapters.ts";
 import { ensureInspectProject } from "../modules/projects/projects.inspect.ts";
@@ -123,5 +124,24 @@ describe("Core's boot sync of testate-core.toml", () => {
     await reconcileAdapters(deps, project, [{ ...ORDERS, config: { ...PG.config, port: 6543 } }]);
     const [record] = h.repo.list(project.id, {});
     expect([record?.status, record?.config["port"]]).toStrictEqual(["disabled", 5432]);
+  });
+
+  it("stops, and removes nothing, when Inspect holds an adapter a person added", async () => {
+    const { h, project, deps } = await inspect();
+    await reconcileAdapters(deps, project, [ORDERS]);
+    await h.adapters.create(
+      h.qa,
+      "inspect",
+      { ...PG, name: "theirs", mode: "read_only" },
+      TEST_META
+    );
+    await expect(reconcileAdapters(deps, project, [])).rejects.toThrow(
+      "adapters a person added in the web app (theirs)"
+    );
+    const names = h.repo
+      .list(project.id, {})
+      .map((record) => record.name)
+      .toSorted();
+    expect(names).toStrictEqual(["orders", "theirs"]);
   });
 });

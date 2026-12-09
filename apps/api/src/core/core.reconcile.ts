@@ -85,6 +85,20 @@ async function applyEntry(
   return "updated";
 }
 
+/**
+ * Core writes every adapter as the system, so one a person added is from the full product on the
+ * same data directory. Removing it would delete their work, so boot stops instead, before any
+ * removal. ponytail: an adapter a token added has no creator either and is not caught. Ceiling:
+ * a full install whose Inspect adapters came from agent tokens. Upgrade path: mark Core's writes.
+ */
+function assertCoreOwns(gone: AdapterRecord[]): void {
+  const theirs = gone.filter((record) => record.created_by !== null).map((record) => record.name);
+  if (theirs.length > 0)
+    throw new CoreConfigError(
+      `Inspect holds adapters a person added in the web app (${theirs.join(", ")}); Testate Core will not remove them: list them in testate-core.toml, or give Core its own data directory`
+    );
+}
+
 /** An engine's own validation names the field it refused; the file is then malformed. */
 async function applyChecked(
   deps: ReconcileDeps,
@@ -110,12 +124,15 @@ export async function reconcileAdapters(
   const result: ReconcileResult = { created: [], updated: [], removed: [], unchanged: [] };
   const wanted = new Map(entries.map((entry) => [entry.name, entry]));
   const kept = new Map<string, AdapterRecord>();
+  const gone: AdapterRecord[] = [];
   for (const record of deps.repo.list(project.id, {})) {
     const entry = wanted.get(record.name);
-    if (entry !== undefined && sameTarget(record, entry)) {
-      kept.set(record.name, record);
-      continue;
-    }
+    if (entry !== undefined && sameTarget(record, entry)) kept.set(record.name, record);
+    else gone.push(record);
+  }
+  assertCoreOwns(gone);
+  for (const record of gone) {
+    const entry = wanted.get(record.name);
     await removeAdapter(deps.removal, {
       adapter: { id: record.id, name: record.name },
       project: { id: project.id, slug: project.slug },

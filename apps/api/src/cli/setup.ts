@@ -155,6 +155,11 @@ const CORE_TEMPLATE = `# Testate Core's adapters and settings, read at every sta
 # secrets = { password = "..." }
 `;
 
+/** A full install's env file and data are not Core's: its sync would remove their adapters. */
+function corePathRefused(existing: EnvValues, corePath: string | null): boolean {
+  return corePath !== null && existing.size > 0 && existing.get(MODE) !== "core";
+}
+
 /** Core's file sits beside the env file; `null` without `--core`. */
 function coreFileOf(core: boolean | undefined, envPath: string): string | null {
   return core === true ? join(dirname(envPath), "testate-core.toml") : null;
@@ -188,8 +193,13 @@ export async function setup(ctx: CliContext): Promise<void> {
     throw new CliError(1, "no home directory to write to; pass --env-file and --data-dir");
   if (options.yes !== true && !interactive())
     throw new CliError(1, `no terminal to ask on; run it with --yes and ${PASSWORD} set`);
-  const existing = readEnvFile(path) ?? new Map<string, string>();
   const corePath = coreFileOf(options.core, path);
+  const existing = readEnvFile(path) ?? new Map<string, string>();
+  if (corePathRefused(existing, corePath))
+    throw new CliError(
+      1,
+      `${path} runs the full product; give Testate Core its own: --env-file and --data-dir`
+    );
   const flags = { dataDir: options["data-dir"], port: options.port, corePath };
   const answers =
     options.yes === true

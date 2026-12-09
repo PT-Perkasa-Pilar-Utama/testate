@@ -101,6 +101,15 @@ describe("testate setup --yes", () => {
     expect(readFileSync(core, "utf8")).toBe("[network]\ndeny = []\n");
   });
 
+  it("refuses --core on an env file that runs the full product", () => {
+    const home = fresh();
+    setup(home, ["--yes"], PASSWORD);
+    const run = setup(home, ["--yes", "--core"], PASSWORD);
+    expect(run.code).toBe(1);
+    expect(run.err).toContain("runs the full product");
+    expect(readEnvFile(envFile(home))?.get("TESTATE_MODE")).toBeUndefined();
+  });
+
   it("never prints the key or the password", () => {
     const home = fresh();
     const run = setup(home, ["--yes"], PASSWORD);
