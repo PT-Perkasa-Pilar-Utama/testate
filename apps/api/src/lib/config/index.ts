@@ -67,6 +67,13 @@ export const configSchema = v.object({
   TESTATE_LOG_SLOW_MS: integer(2000, 0, 600000),
   TESTATE_LOG_STACKS: boolean,
   TESTATE_RESET_SEED: v.optional(v.picklist(["dev", "qa"]), "qa"),
+  /**
+   * `core` runs Testate Core: the read-only agent surface alone, configured from a file
+   * (docs/decisions/2026-12-09-testate-core.md, Q1).
+   */
+  TESTATE_MODE: v.optional(v.picklist(["full", "core"]), "full"),
+  /** Core's file of adapters and settings; core mode refuses to start without it (Q2). */
+  TESTATE_CORE_CONFIG: v.optional(v.pipe(v.string(), v.minLength(1))),
 });
 
 export type Config = v.InferOutput<typeof configSchema>;
@@ -105,7 +112,17 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): C
       },
     ]);
   }
+  coreConfigPath(config);
   return config;
+}
+
+/** The path of Core's file in core mode, `null` in full mode; a core mode with none is refused. */
+export function coreConfigPath(config: Config): string | null {
+  if (config.TESTATE_MODE === "full") return null;
+  if (config.TESTATE_CORE_CONFIG !== undefined) return config.TESTATE_CORE_CONFIG;
+  throw new ConfigError([
+    { variable: "TESTATE_CORE_CONFIG", message: "core mode needs the path of testate-core.toml" },
+  ]);
 }
 
 export function logDir(config: Config): string {
