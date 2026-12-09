@@ -1,4 +1,4 @@
-import { Field, Form, createForm, getInput, reset } from "@formisch/solid";
+import { Field, Form, createForm, getInput, reset } from "@formisch/solid/v2";
 import type { JSX } from "@solidjs/web";
 import { Show, createEffect } from "solid-js";
 import { storeMigrationFormSchema } from "@testate/shared";

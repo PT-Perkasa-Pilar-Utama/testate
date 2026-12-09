@@ -5,20 +5,20 @@
   "type": "module",
   "scripts": {
     "dev": "bun --hot src/index.ts",
-    "build": "rm -rf dist && bun build src/index.ts --target=bun --format=esm --outdir dist --sourcemap=linked --external \"*.node\" && mkdir -p dist/db && cp -R src/db/migrations dist/db/migrations",
+    "build": "rm -rf dist && bun build src/index.ts --target=bun --format=esm --outdir dist --sourcemap=linked --external \"*.node\" --external zod --external zod-to-json-schema && mkdir -p dist/db && cp -R src/db/migrations dist/db/migrations",
     "start": "bun dist/index.js"
   },
   "dependencies": {
-    "@hono/standard-validator": "0.4.0",
+    "@hono/standard-validator": "0.4.1",
     "@testate/shared": "workspace:*",
-    "@valibot/to-json-schema": "1.8.0",
-    "basic-ftp": "6.2.3",
-    "hono": "4.13.13",
-    "hono-openapi": "1.5.0",
-    "mongodb": "7.7.0",
+    "@valibot/to-json-schema": "1.8.1",
+    "basic-ftp": "6.2.6",
+    "hono": "4.13.23",
+    "hono-openapi": "1.6.0",
+    "mongodb": "7.10.0",
     "ssh2": "1.17.0",
     "ssh2-sftp-client": "12.1.1",
-    "valibot": "1.5.0"
+    "valibot": "1.6.0"
   },
   "devDependencies": {
     "@types/ssh2": "1.15.6",

@@ -1,4 +1,4 @@
-import { Field, Form, createForm, getInput, reset } from "@formisch/solid";
+import { Field, Form, createForm, getInput, reset } from "@formisch/solid/v2";
 import type { JSX } from "@solidjs/web";
 import { formatWhen } from "@/lib/format.ts";
 import { For, Loading, Show, createEffect } from "solid-js";

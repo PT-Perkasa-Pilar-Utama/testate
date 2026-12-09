@@ -1,4 +1,4 @@
-import { Field, Form, createForm, reset, setInput } from "@formisch/solid";
+import { Field, Form, createForm, reset, setInput } from "@formisch/solid/v2";
 import type { JSX } from "@solidjs/web";
 import { createEffect } from "solid-js";
 import * as v from "valibot";

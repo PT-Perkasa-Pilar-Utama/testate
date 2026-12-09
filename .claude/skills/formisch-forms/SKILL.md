@@ -1,6 +1,6 @@
 ---
 name: formisch-forms
-description: How every form in Testate is built - Formisch driven by a shared valibot schema, per-field errors under their own control, server errors as a banner. Covers the Solid 2 patch Formisch needs and the traps. Use whenever you add, change, or review a form in apps/web.
+description: How every form in Testate is built - Formisch driven by a shared valibot schema, per-field errors under their own control, server errors as a banner. Covers the Solid 2 entry Formisch needs and the traps. Use whenever you add, change, or review a form in apps/web.
 ---
 
 # Forms
@@ -11,24 +11,22 @@ against it and the browser validates against it, so nothing is written twice.
 
 `apps/web/src/features/auth/login.view.tsx` is the reference. Read it before writing a new form.
 
-## Formisch needs a patch to run here, and it is not optional
+## Import from `@formisch/solid/v2`
 
-Formisch declares `"solid-js": ">=1.6 <2"`. That upper bound is real: its Solid adapter imports
-`batch` and `splitProps`, which Solid 2 removed. `patches/@formisch%2Fsolid@1.1.0.patch` restores
-both, in the two raw-JSX builds and in `dist/internals.js`; `patches/README.md` explains why those
-builds and not the compiled ones. Two things follow:
+Formisch 1.3 ships a Solid 2 build under the `/v2` entry; the bare `@formisch/solid` entry is the
+Solid 1 build and imports `batch` and `splitProps`, which Solid 2 removed. Import everything,
+types included, from `@formisch/solid/v2`. Two things follow:
 
-- `apps/web/vite.config.ts` keeps `@formisch/solid` out of `optimizeDeps`. Remove that and esbuild
-  resolves the compiled build, which imports `solid-js/web` - a subpath Solid 2 does not have. The
-  symptom is a blank page and `does not provide an export named 'batch'` in the console.
+- `apps/web/vite.config.ts` keeps `@formisch/solid` out of `optimizeDeps`, so the Solid plugin
+  compiles Formisch's raw JSX against our runtime instead of esbuild taking the build Formisch
+  compiled with its own compiler version.
 - After any Formisch or Solid upgrade, check the built bundle:
   `bun run --cwd apps/web build && grep -c "solid-js/web" apps/web/dist/assets/*.js` must print 0.
-  `bun install` failing to apply the patch is the signal to re-check, not to force it through.
 
 ## The shape of a form
 
 ```tsx
-import { Field, Form, createForm } from "@formisch/solid";
+import { Field, Form, createForm } from "@formisch/solid/v2";
 import { loginSchema } from "@testate/shared";
 
 const form = createForm({ schema: loginSchema });
@@ -132,7 +130,7 @@ There is nothing to check first.
   for an edit dialog `reset(form, { initialInput: record })` to prefill from the row being edited:
 
   ```tsx
-  import { reset } from "@formisch/solid";
+  import { reset } from "@formisch/solid/v2";
   import { onceSettled } from "@/lib/form.ts";
 
   createEffect(
