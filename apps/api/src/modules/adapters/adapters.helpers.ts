@@ -12,8 +12,15 @@ import type { RequestMeta } from "../../lib/http/auth.ts";
 import { AppError } from "../../lib/http/index.ts";
 import type { Check, Verdict } from "../../lib/netguard/index.ts";
 import type { Target } from "./adapters.config.ts";
-import type { AdapterRecord, ProbeColumns, TargetShare } from "./adapters.repository.ts";
+import type {
+  AdapterRecord,
+  AdaptersRepository,
+  NewAdapter,
+  ProbeColumns,
+  TargetShare,
+} from "./adapters.repository.ts";
 import type { Secrets } from "./adapters.secrets.ts";
+import type { Sealed } from "../../lib/sealed/index.ts";
 import type { AuditService } from "../audit/audit.service.ts";
 
 /** The API shape: the sealed envelopes and the target hash never leave the module. */
@@ -152,4 +159,71 @@ export function adapterRecorder(audit: Pick<AuditService, "record">): AdapterRec
       outcome: "succeeded",
       meta,
     });
+}
+
+/**
+ * A failed probe on an adapter: a blocked host disables it, anything else marks it in error with
+ * the reason. A retest and the system's writes record a target fault this way.
+ */
+export function failProbe(
+  repo: Pick<AdaptersRepository, "setStatus">,
+  id: string,
+  cause: AppError,
+  at: string
+): void {
+  if (cause.code === "HOST_BLOCKED") repo.setStatus(id, "disabled", "policy", at);
+  else repo.setStatus(id, "error", cause.message, at);
+}
+
+/**
+ * The system's write (Testate Core's boot sync, \`actor: null\`) goes on past a target fault and
+ * returns it to be recorded, because Core runs when a target is down (decision log Q9). A person's
+ * write is refused as before. A validation error is the file's own fault and still throws.
+ */
+export async function unlessTargetFault<T>(
+  actor: Actor | null,
+  run: () => Promise<T>
+): Promise<T | AppError> {
+  if (actor !== null) return run();
+  try {
+    return await run();
+  } catch (cause: unknown) {
+    if (cause instanceof AppError && cause.code !== "VALIDATION_ERROR") return cause;
+    throw cause;
+  }
+}
+
+/** What a create decided before the row exists: its id, mode, checked config and sealed secrets. */
+export type NewAdapterParts = {
+  id: string;
+  projectId: string;
+  mode: AdapterRecord["mode"];
+  validated: { config: AdapterRecord["config"]; targetHash: string };
+  sealed: Sealed;
+  readonlySealed: Sealed | null;
+  /** A token is not a user, so a token-made adapter has no creator and is an admin's. */
+  createdBy: string | null;
+  at: string;
+};
+
+/** The row a create inserts, with the defaults the draft may leave out. */
+export function newAdapterRow(draft: AdapterDraft, parts: NewAdapterParts): NewAdapter {
+  return {
+    id: parts.id,
+    project_id: parts.projectId,
+    kind: draft.kind,
+    engine: draft.engine,
+    name: draft.name,
+    mode: parts.mode,
+    config_public: parts.validated.config,
+    config_sealed: parts.sealed,
+    readonly_config_sealed: parts.readonlySealed,
+    excluded_tables: draft.excluded_tables ?? [],
+    restore_mode: draft.restore_mode ?? "atomic",
+    lock_timeout_ms: draft.lock_timeout_ms ?? 60000,
+    target_hash: parts.validated.targetHash,
+    has_secrets: Object.keys(draft.secrets).length > 0,
+    created_by: parts.createdBy,
+    created_at: parts.at,
+  };
 }

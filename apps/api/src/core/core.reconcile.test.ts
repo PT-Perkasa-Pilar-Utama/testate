@@ -94,4 +94,34 @@ describe("Core's boot sync of testate-core.toml", () => {
     const broken = { ...ORDERS, config: { port: 5432 } };
     await expect(reconcileAdapters(deps, project, [broken])).rejects.toThrow("adapters.0 (orders)");
   });
+
+  it("keeps an adapter whose target is down, and records why, instead of stopping boot", async () => {
+    const { h, project, deps } = await inspect();
+    h.blocked.add("pg.sit.internal");
+    // A second host, so this one reaches the probe and answers below the version floor.
+    const old = {
+      ...ORDERS,
+      name: "old",
+      config: { ...PG.config, host: "pg-old.sit.internal", database: "ancient" },
+    };
+    const result = await reconcileAdapters(deps, project, [ORDERS, old]);
+    expect(result.created.toSorted()).toStrictEqual(["old", "orders"]);
+    const statuses = h.repo
+      .list(project.id, {})
+      .map((record) => [record.name, record.status])
+      .toSorted();
+    expect(statuses).toStrictEqual([
+      ["old", "error"],
+      ["orders", "disabled"],
+    ]);
+  });
+
+  it("keeps the stored config of a target that went down, and records why", async () => {
+    const { h, project, deps } = await inspect();
+    await reconcileAdapters(deps, project, [ORDERS]);
+    h.blocked.add("pg.sit.internal");
+    await reconcileAdapters(deps, project, [{ ...ORDERS, config: { ...PG.config, port: 6543 } }]);
+    const [record] = h.repo.list(project.id, {});
+    expect([record?.status, record?.config["port"]]).toStrictEqual(["disabled", 5432]);
+  });
 });

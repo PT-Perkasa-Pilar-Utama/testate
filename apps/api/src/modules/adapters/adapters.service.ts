@@ -29,6 +29,9 @@ import type { RemoveDeps } from "./adapters.deletion.ts";
 import type { AdapterDeletionPlan, DeletionAction } from "./adapters.deletion.ts";
 import {
   adapterRecorder,
+  failProbe,
+  newAdapterRow,
+  unlessTargetFault,
   probeColumns,
   readonlySecretsOf,
   sharedTargetWarning,
@@ -165,11 +168,6 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
       );
     }
   };
-  const failRetest = (id: string, cause: unknown): void => {
-    if (!(cause instanceof AppError)) return;
-    if (cause.code === "HOST_BLOCKED") repo.setStatus(id, "disabled", "policy", nowIso());
-    else repo.setStatus(id, "error", cause.message, nowIso());
-  };
 
   return {
     async list(slug, filter) {
@@ -196,30 +194,26 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
       if (draft.kind === "database" && takesInit(project)) assertAtInit(project);
       const mode = modeOnCreate(project, draft);
       const validated = validateConfig(draft.engine, draft.kind, draft.config, draft.secrets);
-      const outcome = await probe(draft.engine, validated, draft.secrets);
+      const outcome = await unlessTargetFault(actor, () =>
+        probe(draft.engine, validated, draft.secrets)
+      );
       const id = Bun.randomUUIDv7();
       const readonly = readonlySecretsOf(draft);
-      repo.insert({
-        id,
-        project_id: project.id,
-        kind: draft.kind,
-        engine: draft.engine,
-        name: draft.name,
-        mode,
-        config_public: validated.config,
-        config_sealed: await sealSecrets(ring, id, CONFIG_COLUMN, draft.secrets),
-        readonly_config_sealed:
-          readonly === null ? null : await sealSecrets(ring, id, READONLY_COLUMN, readonly),
-        excluded_tables: draft.excluded_tables ?? [],
-        restore_mode: draft.restore_mode ?? "atomic",
-        lock_timeout_ms: draft.lock_timeout_ms ?? 60000,
-        target_hash: validated.targetHash,
-        has_secrets: Object.keys(draft.secrets).length > 0,
-        // A token is not a user, so a token-made adapter has no creator and is an admin's.
-        created_by: actor?.kind === "user" ? actor.id : null,
-        created_at: nowIso(),
-      });
-      repo.setProbe(id, probeColumns(outcome, nowIso()), nowIso());
+      repo.insert(
+        newAdapterRow(draft, {
+          id,
+          projectId: project.id,
+          mode,
+          validated,
+          sealed: await sealSecrets(ring, id, CONFIG_COLUMN, draft.secrets),
+          readonlySealed:
+            readonly === null ? null : await sealSecrets(ring, id, READONLY_COLUMN, readonly),
+          createdBy: actor?.kind === "user" ? actor.id : null,
+          at: nowIso(),
+        })
+      );
+      if (outcome instanceof AppError) failProbe(repo, id, outcome, nowIso());
+      else repo.setProbe(id, probeColumns(outcome, nowIso()), nowIso());
       const adapter = find(project.id, id);
       record(actor, "adapter.created", adapter, slug, meta, {
         engine: adapter.engine,
@@ -242,11 +236,23 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
       ) {
         throw conflict("adapter name is taken", { name: patch.name });
       }
-      const change = await applyPatch(
-        { ring, nowIso, probe: (validated, secrets) => probe(current.engine, validated, secrets) },
-        current,
-        patch
+      const change = await unlessTargetFault(actor, () =>
+        applyPatch(
+          {
+            ring,
+            nowIso,
+            probe: (validated, secrets) => probe(current.engine, validated, secrets),
+          },
+          current,
+          patch
+        )
       );
+      // ponytail: a down target keeps its old config until a boot reaches it. Ceiling: a password
+      // rotated while the database is down. Upgrade path: store the patch, re-probe on retest.
+      if (change instanceof AppError) {
+        failProbe(repo, id, change, nowIso());
+        return { adapter: toPublic(find(project.id, id)), init_job: null };
+      }
       const reinit = change.newTarget && takesInit(project);
       if (reinit) assertAtInit(project);
       repo.updateConfig(id, change.columns, nowIso());
@@ -305,7 +311,7 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
         record(actor, "adapter.updated", adapter, slug, meta, { retest: "ok" });
         return outcome;
       } catch (cause: unknown) {
-        failRetest(id, cause);
+        if (cause instanceof AppError) failProbe(repo, id, cause, nowIso());
         throw cause;
       }
     },
