@@ -36,7 +36,10 @@ jobs:
       matrix:
         include:
           - arch: amd64
-            runner: ubuntu-latest
+            # ponytail: pinned because slim 1.40.11 speaks Docker API 1.33, and ubuntu-latest
+            # (26.04) refuses anything below 1.40. Lasts until GitHub retires ubuntu-24.04;
+            # upgrade path: a slim release with a newer client, or drop the slimming step.
+            runner: ubuntu-24.04
             slim_asset: dist_linux.tar.gz
           - arch: arm64
             runner: ubuntu-24.04-arm
