@@ -1,5 +1,5 @@
-import { Field, remove } from "@formisch/solid";
-import type { FormStore } from "@formisch/solid";
+import { Field, remove } from "@formisch/solid/v2";
+import type { FormStore } from "@formisch/solid/v2";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import type { esFormSchema } from "@testate/shared";

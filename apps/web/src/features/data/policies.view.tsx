@@ -1,4 +1,4 @@
-import { Field, Form, createForm, reset } from "@formisch/solid";
+import { Field, Form, createForm, reset } from "@formisch/solid/v2";
 import type { JSX } from "@solidjs/web";
 import SubScreen from "@/features/adapter/adapter.subscreen.view.tsx";
 import { For, Loading, Show, createEffect, createSignal } from "solid-js";

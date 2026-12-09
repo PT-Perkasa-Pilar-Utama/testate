@@ -12,10 +12,10 @@ export default defineConfig(({ command }) => ({
   base: command === "build" ? "/__TESTATE_BASE__/" : "/",
   plugins: [solidPlugin(), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  // Formisch ships two builds. Its `solid` export condition serves raw JSX that imports only from
-  // `solid-js`; the default one is pre-compiled against `solid-js/web`, a package that does not
-  // exist under Solid 2. Excluding it from pre-bundling keeps esbuild from resolving the wrong one
-  // and leaves the JSX for the Solid plugin to compile (patches/README.md says why it is patched).
+  // Formisch's `/v2` entry ships two builds. Its `solid` export condition serves raw JSX; the
+  // default one was compiled by Formisch's own Solid compiler, whose output can name runtime
+  // exports our `@solidjs/web` lacks. Excluding it from pre-bundling keeps esbuild from resolving
+  // the compiled one and leaves the JSX for our Solid plugin to compile against our runtime.
   optimizeDeps: { exclude: ["@formisch/solid", "@formisch/core"] },
   // The version a bug report quotes. `bun run bump-version` already keeps this package.json in
   // step with the others, so there is no second place to forget.

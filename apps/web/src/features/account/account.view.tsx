@@ -1,4 +1,4 @@
-import { Field, Form, createForm, reset } from "@formisch/solid";
+import { Field, Form, createForm, reset } from "@formisch/solid/v2";
 import type { JSX } from "@solidjs/web";
 import PageHeader from "@/components/page-header.tsx";
 import Pending from "@/components/pending.tsx";

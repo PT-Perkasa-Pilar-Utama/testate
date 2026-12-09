@@ -1,4 +1,4 @@
-import { Field, Form, createForm } from "@formisch/solid";
+import { Field, Form, createForm } from "@formisch/solid/v2";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { loginSchema } from "@testate/shared";

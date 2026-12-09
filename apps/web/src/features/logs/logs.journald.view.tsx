@@ -7,8 +7,8 @@ import {
   remove,
   reset,
   validate,
-} from "@formisch/solid";
-import type { FormStore } from "@formisch/solid";
+} from "@formisch/solid/v2";
+import type { FormStore } from "@formisch/solid/v2";
 import type { JSX } from "@solidjs/web";
 import { For, Show, createEffect, untrack } from "solid-js";
 import { journaldFormSchema } from "@testate/shared";

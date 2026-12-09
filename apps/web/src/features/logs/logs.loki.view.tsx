@@ -7,7 +7,7 @@ import {
   insert,
   reset,
   validate,
-} from "@formisch/solid";
+} from "@formisch/solid/v2";
 import type { JSX } from "@solidjs/web";
 import { For, createEffect, untrack } from "solid-js";
 import { lokiFormSchema } from "@testate/shared";

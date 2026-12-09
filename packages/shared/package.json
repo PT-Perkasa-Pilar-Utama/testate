@@ -1,6 +1,6 @@
 {
   "name": "@testate/shared",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -8,6 +8,6 @@
   },
   "dependencies": {
     "cizgile": "0.3.0",
-    "valibot": "1.5.0"
+    "valibot": "1.6.0"
   }
 }

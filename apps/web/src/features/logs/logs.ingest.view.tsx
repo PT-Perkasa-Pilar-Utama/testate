@@ -1,5 +1,5 @@
-import { Field, Form, createForm, reset } from "@formisch/solid";
-import type { FormStore } from "@formisch/solid";
+import { Field, Form, createForm, reset } from "@formisch/solid/v2";
+import type { FormStore } from "@formisch/solid/v2";
 import type { JSX } from "@solidjs/web";
 import { Show, createEffect, untrack } from "solid-js";
 import { ingestFormSchema } from "@testate/shared";

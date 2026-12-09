@@ -1,4 +1,4 @@
-import { Field, FieldArray, Form, createForm, getInput, reset } from "@formisch/solid";
+import { Field, FieldArray, Form, createForm, getInput, reset } from "@formisch/solid/v2";
 import type { JSX } from "@solidjs/web";
 import { For, Show, createEffect, createSignal, untrack } from "solid-js";
 import type { TableSchema } from "@testate/shared";

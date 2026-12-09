@@ -48,7 +48,7 @@ openssl rand -base64 32 > testate.key   # keep it: every upgrade needs the same 
 docker run -d --name testate -p 7378:7378 -v testate-data:/data \
   -e TESTATE_SECRETS_ACTIVE_KEY="$(cat testate.key)" \
   -e TESTATE_ADMIN_PASSWORD=change-me-now-1234 \
-  ghcr.io/pt-perkasa-pilar-utama/testate:2.0.0
+  ghcr.io/pt-perkasa-pilar-utama/testate:2.1.0
 ```
 
 Windows and download checks: [Install](docs/INSTALL.md). From 1.x: [Upgrade](docs/MIGRATING.md).

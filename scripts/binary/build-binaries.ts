@@ -108,6 +108,13 @@ async function compile(target: Target): Promise<string> {
     "--no-compile-autoload-bunfig",
     "--external",
     "*.node",
+    // hono-openapi's schema converter imports a zod adapter that loads only for zod schemas.
+    // Testate passes valibot schemas alone, and zod is not installed, so the bundler must not
+    // try to resolve it. `apps/api/package.json` `build` carries the same two flags.
+    "--external",
+    "zod",
+    "--external",
+    "zod-to-json-schema",
     "apps/api/src/index.ts",
     "--outfile",
     outfile,
