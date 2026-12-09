@@ -26,6 +26,16 @@ One entry each. Two means a package's peer range pulled in a second copy. `bun i
 not tell you: it reported "no changes" while `node_modules` still held the old tree, and only a
 clean install made the disk match the lockfile.
 
+### The compiler moves with the runtime
+
+The vite plugin takes `@solidjs/babel-plugin` and `@solidjs/compiler` through ranges, so a fresh
+lockfile picks the newest compiler, not the one that matches the runtime. During the release
+candidates that broke the build: compiler rc.14 emitted `readShallow` from `@solidjs/web`, which
+rc.6 did not export, and the web build failed with 40 `MISSING_EXPORT` errors. On the stable 2.0
+line Solid releases the compiler and the runtime together, so no pin is set. A `MISSING_EXPORT`
+from `@solidjs/web` after a bump is this failure: move `solid-js`, `@solidjs/web` and the compiler
+to versions released together.
+
 ### The advisory pin
 
 `source-map-js` is pinned past GHSA-68fv-2mgg-jv7q (issue #43). It runs at build time and never
