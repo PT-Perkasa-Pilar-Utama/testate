@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 2.1.0
+
+Testate graphs the hosts, pm2 apps and database servers behind each project, and its dependencies
+move past their open advisories. Upgrading runs migration 0014 on boot and adds two settings.
 
 ### New
 
@@ -18,6 +21,19 @@
 - **A reading has a `source`** (`manual` or `poll`), and a polled one's actor is
   `{ "kind": "system" }`. Upgrading runs migration 0014.
 - The two-reading compare is gone; `?tab=readings` opens the Monitor tab.
+- `/docs` shows Scalar's own theme. Testate writes the reference page itself instead of taking
+  Scalar's Hono package, which brought zod with it.
+- The web app runs on Solid 2.0.5, the first stable line, and its forms on Formisch's own Solid 2
+  build. The Formisch patch is gone.
+- The macOS arm64 binary is 64.0 MB (2.0.0: 67.0 MB). Bun stays at 1.4.2: 1.4.5 still has no
+  `--trim`, and the same binary built on Bun 1.4.4 was 94.0 MB.
+
+### Fixed
+
+- Dependencies past advisories: mongodb 7.10.0 (SRV validation and a timeout that could expose
+  another caller's reply), hono 4.13.23, seroval 1.9.0 and basic-ftp 6.2.6; zod, minimatch and
+  cross-spawn leave the tree. In the pm2 smoke lockfile: pm2 7.1.4 with ws 8.23.1, and
+  follow-redirects 1.16.3.
 
 ## 2.0.0
 
