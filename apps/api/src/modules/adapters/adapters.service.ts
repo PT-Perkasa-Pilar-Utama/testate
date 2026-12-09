@@ -23,7 +23,7 @@ import { validateConfig } from "./adapters.config.ts";
 import type { ValidatedConfig } from "./adapters.config.ts";
 import { listByKind } from "./adapters.stores.ts";
 import { createDeletionPlans, enqueueDeletion } from "./adapters.deletion.ts";
-import { createInitJob } from "./adapters.init.ts";
+import { createInitFor, createInitJob } from "./adapters.init.ts";
 import type { StatesRepository } from "../states/states.repository.ts";
 import type { RemoveDeps } from "./adapters.deletion.ts";
 import type { AdapterDeletionPlan, DeletionAction } from "./adapters.deletion.ts";
@@ -69,15 +69,16 @@ export type AdaptersService = {
   /** Every adapter of one kind across the projects this caller may see (adapters.stores.ts). */
   listByKind(scope: string[] | null, kind: AdapterKind): Promise<AdapterWithProject[]>;
   testDraft(slug: string, draft: AdapterDraft): Promise<ProbeOutcome>;
+  /** `actor: null` is the system: Testate Core's boot sync, which writes into Inspect only (Q9). */
   create(
-    actor: Actor,
+    actor: Actor | null,
     slug: string,
     draft: AdapterDraft,
     meta: RequestMeta
   ): Promise<AdapterWithJob>;
   get(slug: string, id: string): Promise<Adapter>;
   update(
-    actor: Actor,
+    actor: Actor | null,
     slug: string,
     id: string,
     patch: AdapterPatch,
@@ -145,7 +146,7 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
   const record = adapterRecorder(audit);
   const ingestToken = (adapter: AdapterRecord): string | null =>
     adapter.engine === "ingest" ? deps.ingest.mint(adapter.id).token : null;
-  const initJob = createInitJob({ states: deps.states, jobs: deps.jobs, now: deps.now });
+  const initFor = createInitFor({ states: deps.states, jobs: deps.jobs, now: deps.now });
   /**
    * A database joins the starting point, or is repointed at another one, only while every
    * database holds its starting point: HEAD on init and nothing moved since. That is what makes
@@ -215,7 +216,7 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
         target_hash: validated.targetHash,
         has_secrets: Object.keys(draft.secrets).length > 0,
         // A token is not a user, so a token-made adapter has no creator and is an admin's.
-        created_by: actor.kind === "user" ? actor.id : null,
+        created_by: actor?.kind === "user" ? actor.id : null,
         created_at: nowIso(),
       });
       repo.setProbe(id, probeColumns(outcome, nowIso()), nowIso());
@@ -224,7 +225,7 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
         engine: adapter.engine,
         kind: adapter.kind,
       });
-      const init = takesInit(project) ? await initJob(adapter, actor, meta) : null;
+      const init = await initFor(project, adapter, actor, meta);
       return { adapter: toPublic(adapter), init_job: init, ingest_token: ingestToken(adapter) };
     },
     async get(slug, id) {
@@ -262,7 +263,7 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
       );
       return {
         adapter: toPublic(updated),
-        init_job: reinit ? await initJob(updated, actor, meta) : null,
+        init_job: reinit ? await initFor(project, updated, actor, meta) : null,
       };
     },
     /**
@@ -323,6 +324,7 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
       };
       return enqueueDeletion(removal, slug, id, planId, action, actor, meta);
     },
-    move: (request) => moveAdapter({ ...deps, repo, assertAtInit, initJob, record }, request),
+    move: (request) =>
+      moveAdapter({ ...deps, repo, assertAtInit, initJob: createInitJob(deps), record }, request),
   };
 }

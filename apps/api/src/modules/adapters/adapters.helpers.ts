@@ -129,7 +129,7 @@ export function sharedTargetWarning(shared: TargetShare[]): EngineWarning {
 }
 
 export type AdapterRecorder = (
-  actor: Actor,
+  actor: Actor | null,
   action: string,
   adapter: AdapterRecord,
   slug: string,

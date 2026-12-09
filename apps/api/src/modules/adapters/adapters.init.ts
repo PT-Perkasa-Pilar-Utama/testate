@@ -1,9 +1,11 @@
-import type { Actor, Job } from "@testate/shared";
+import type { Actor, Job, Project } from "@testate/shared";
 
 import type { RequestMeta } from "../../lib/http/auth.ts";
+import { AppError } from "../../lib/http/index.ts";
 import type { JobsService } from "../jobs/jobs.service.ts";
 import type { StatesRepository } from "../states/states.repository.ts";
 import { initName } from "../states/states.snapshot.ts";
+import { takesInit } from "./adapters.inspect.ts";
 import type { AdapterRecord } from "./adapters.repository.ts";
 
 export type InitDeps = {
@@ -51,5 +53,26 @@ export function createInitJob(
     });
     deps.states.update(stateId, { job_id: job.id }, nowIso());
     return job;
+  };
+}
+
+/**
+ * The init job a create or a retarget starts, or none. Inspect takes no init snapshot, and the
+ * system (`actor: null`, Core's boot sync) writes adapters there only, so it never needs a job.
+ */
+export function createInitFor(
+  deps: InitDeps
+): (
+  project: Project,
+  adapter: AdapterRecord,
+  actor: Actor | null,
+  meta: RequestMeta
+) => Promise<Job | null> {
+  const initJob = createInitJob(deps);
+  return (project, adapter, actor, meta) => {
+    if (!takesInit(project)) return Promise.resolve(null);
+    if (actor === null)
+      throw new AppError("INTERNAL", "the system writes adapters into the Inspect project only");
+    return initJob(adapter, actor, meta);
   };
 }
