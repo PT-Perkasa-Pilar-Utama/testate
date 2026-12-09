@@ -253,6 +253,7 @@ apart on what a checkout does.
 138. As an admin, I want masked columns to stay masked for agents with no way to unmask, so that an agent never copies a secret into a prompt or a file.
 139. As an admin, I want agent tokens refused on every non-MCP route and standard tokens refused on MCP, so that the two access paths cannot be confused.
 153. As a developer, I want an agent token with the qa role to let the agent change rows through a write session that stashes first, and an agent token with the viewer role to be refused every write tool, so that an agent prepares a test environment under the same rules a person has.
+172. As a developer, I want to run Testate Core on a server that is failing: the testate binary in core mode, configured from one file of databases and log sources, serving only MCP to one agent token, and sampling the host, so that an agent can find out why the server fails without the full Testate installed.
 
 ### Editing, policies, and fixtures (Tabular tier)
 
@@ -490,6 +491,7 @@ A good test checks external behavior: given inputs and a state, assert outputs a
 - Postgres large-object content. Named as unsupported at introspection time.
 - MongoDB import and MongoDB write forms. The Document tier is view, state, diff, extract.
 - Writes of any kind through agent access.
+- In Testate Core (story 172): write tools, states, checkouts, imports, alerts, a second agent token or per-project access, and MCP over stdio.
 - Branches, merges, and cherry-picks between states. There is no merge for data.
 - Single sign-on, LDAP, and email delivery.
 - Multi-tenant hosting. One Testate serves one organization.
