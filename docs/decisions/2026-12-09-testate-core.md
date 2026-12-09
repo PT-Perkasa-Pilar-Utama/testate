@@ -1,0 +1,61 @@
+# Testate Core (#105): decisions
+
+Date: 2026-12-09
+
+Every question below was decided by the advisor at the user's request, for the user's review.
+
+The name changed from testate-lite to **Testate Core**, as the issue's discussion agreed: the
+read-only agent surface is the core product, and the SPA and its workflows sit on top of it.
+
+Two decisions depart from the issue's recommendations:
+
+- **Q1:** Core is a mode of the one `testate` binary, not a second binary. The measured size saving
+  is too small to justify five more release archives, and the issue's own rule then favours a mode.
+- **Q3:** Core keeps the existing Streamable HTTP endpoint and defers stdio. Q4's trend history
+  needs a long-running process, and an agent spawns a stdio server for each session.
+
+## What was measured first
+
+| Check | Result |
+| --- | --- |
+| The 2.1.0 binary, macOS arm64 | 64.0 MB |
+| `bun build --compile` of a one-line file, Bun 1.4.2 | 59.3 MB |
+| What a separate entry point could save at most | 64.0 − 59.3 = 4.7 MB, about 7% |
+| Of those 4.7 MB, what Core still needs | The 3.4 MB API bundle holds the engine drivers and log engines, which Inspect and Logs use |
+| The Inspect project refuses writes to Testate's own records | Yes: `writableProject` in `projects.inspect.ts:47` raises `PROJECT_READ_ONLY`, and Inspect adapters are always `read_only` |
+| A token can exist without a user | Yes: `api_tokens.created_by` is nullable (`0001_init.sql:40`) |
+| Bun 1.4.2 parses TOML | Yes: `Bun.TOML.parse` |
+| The agent has a tool for Monitor readings | No. The readings log deferred one for lack of a use case; this issue is that use case |
+
+## Decisions
+
+| # | Question | Decision | Why |
+| --- | --- | --- | --- |
+| Q1 | A separate binary or a mode of `testate`? | A mode. `TESTATE_MODE=core` in the env file selects a second boot function in its own entry file, `apps/api/src/core.ts`. `testate setup --core` writes the key. `start`, `service` and `update` stay unchanged, because the service unit already runs `start` with the env file | The saving is at most 4.7 MB (7%), and the issue's own rule says a `--lite` flag wins when the saving is small. A separate boot function keeps the write guarantee: Core never wires the states, checkouts, diffs, imports, jobs or users modules. The separate entry file leaves a second compile target possible later |
+| Q2 | How does Core learn its adapters? | One file, `testate-core.toml`, parsed with valibot at boot, is the only source of adapters and Monitor settings. A field that fails names itself and stops boot. Boot loads the file into the store as the adapters of the Inspect project. The file is written and kept at mode 600, as `setup` writes `testate.env`. `testate token new` and `testate token rotate` mint and rotate the one agent token through the existing token code: an agent token, viewer role, scoped to Inspect, with no creating user | One source means no rule is written twice: Inspect already makes every adapter `read_only` and refuses what writes. TOML because Bun parses it natively. One secret mechanism, the mode-600 file that `testate.env` already uses |
+| Q3 | Transport? | The existing `POST /mcp` with the bearer token, over Streamable HTTP, for local and remote agents alike | Q4 needs a process that keeps sampling between sessions. A stdio server spawned for each session would have no history unless it shared the store with a second process |
+| Q4 | Does Core keep state? | Yes: the same `metadata.db`, the same migrations and the same retention settings. Tables Core never writes stay empty. Core registers only the sweeps for the tables it writes: Monitor samples (`retention.monitor_days`), audit rows and the log store | One schema, so an upgrade migrates Core and the full product the same way |
+| Q5 | Which tools? | Keep `help`, `list_projects`, `list_adapters`, `list_tables`, `describe_table`, `page_rows`, `get_row`, `run_readonly_query` and `read_logs`. Drop `list_states`, `get_state`, `diff_summary`, `extract_fixture`, `get_job` and every tool in `agent.write.ts`. Add two Monitor read tools to the shared read set, one for the latest sample and one for a series; the build names them | The issue's keep and drop table. The new Monitor tools serve the full product too |
+| Q6 | Any UI? | None. Core serves the health routes and `/mcp`. It has no SPA fallback and no `/docs` | As the issue recommends. `GET /health` and the CLI cover status |
+| Q7 | Which project does Core serve? | The Inspect project, created at boot as it is today. Tools keep their `project` argument, so an agent's calls are the same against Core and the full product | Inspect already holds the read-only rules. The issue's scope gate says one Core instance serves one target set |
+
+## What the build must do first
+
+- Split `tools(deps)` in `agent.catalog.ts` into a read set, a state set and the write set, then
+  check that the full product's tool list is identical before and after the split.
+- The test that fails when a write tool is registered compares Core's registered tool names to an
+  explicit allowlist. A new tool then fails the test until someone adds it on purpose.
+- Check that `agentGuide` and `TOOL_DESCRIPTIONS` describe no dropped tool in Core.
+
+## Deferred
+
+| Branch | Reason | Who decides |
+| --- | --- | --- |
+| MCP over stdio | Q3: a process per session has no trend unless it shares the store with another process | The user |
+| `list_files` and `preview_file` in Core | The issue's keep list names databases, logs and Monitor, not storage files | The user |
+| A separate `testate-core` binary | Q1 reverses if a later measurement finds a saving well above 4.7 MB, for example once Bun's `--trim` lands | Tech Lead |
+
+## Docs changed
+
+- None yet. The issue body takes the rename and the two changed Done-when lines. The build adds
+  the README section, spec 01, PRD §6, the API spec tool list and a **Testate Core** glossary entry.
