@@ -10,23 +10,13 @@ import { CliError, say, usage } from "./io.ts";
 import type { CliContext } from "./io.ts";
 import { service } from "./service.ts";
 import { setup } from "./setup.ts";
+import { token } from "./token.ts";
 import { update } from "./update.ts";
 import { whereis } from "./whereis.ts";
 import { refuse, serve } from "../boot.ts";
-import { readEnvFile, withEnvFile } from "./envfile.ts";
-import type { EnvValues } from "./envfile.ts";
-import { currentOs, defaultEnvFile } from "./paths.ts";
-import type { Env } from "./paths.ts";
+import { envFileFor, withEnvFile } from "./envfile.ts";
 
 type Command = { usage: string; summary: string; run: (ctx: CliContext) => Promise<void> };
-
-/** The env file `start` reads: `--env-file`, else the default one when it exists (Q3). */
-export function envFileFor(flag: string | undefined, env: Env): EnvValues | null {
-  const path = flag ?? defaultEnvFile(env, currentOs());
-  const file = path === null ? null : readEnvFile(path);
-  if (flag !== undefined && file === null) throw new CliError(1, `no env file at ${flag}`);
-  return file;
-}
 
 async function start(ctx: CliContext): Promise<void> {
   const { values } = usage(() =>
@@ -54,7 +44,7 @@ const COMMANDS = new Map<string, Command>([
   [
     "setup",
     {
-      usage: "setup [--yes] [--env-file <path>] [--data-dir <dir>] [--port <n>]",
+      usage: "setup [--yes] [--core] [--env-file <path>] [--data-dir <dir>] [--port <n>]",
       summary: "Write testate.env: data directory, port, sealing key, first admin",
       run: setup,
     },
@@ -81,6 +71,14 @@ const COMMANDS = new Map<string, Command>([
       usage: "whereis [env|data|bin|service|log|ingest]",
       summary: "Show where this install keeps things",
       run: whereis,
+    },
+  ],
+  [
+    "token",
+    {
+      usage: "token new|rotate [--env-file <path>]",
+      summary: "Mint or rotate Testate Core's agent token, printed once",
+      run: token,
     },
   ],
   ["version", { usage: "version", summary: "Print the version", run: version }],

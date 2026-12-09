@@ -23,12 +23,15 @@ import { validateConfig } from "./adapters.config.ts";
 import type { ValidatedConfig } from "./adapters.config.ts";
 import { listByKind } from "./adapters.stores.ts";
 import { createDeletionPlans, enqueueDeletion } from "./adapters.deletion.ts";
-import { createInitJob } from "./adapters.init.ts";
+import { createInitFor, createInitJob } from "./adapters.init.ts";
 import type { StatesRepository } from "../states/states.repository.ts";
 import type { RemoveDeps } from "./adapters.deletion.ts";
 import type { AdapterDeletionPlan, DeletionAction } from "./adapters.deletion.ts";
 import {
   adapterRecorder,
+  failProbe,
+  newAdapterRow,
+  unlessTargetFault,
   probeColumns,
   readonlySecretsOf,
   sharedTargetWarning,
@@ -69,15 +72,16 @@ export type AdaptersService = {
   /** Every adapter of one kind across the projects this caller may see (adapters.stores.ts). */
   listByKind(scope: string[] | null, kind: AdapterKind): Promise<AdapterWithProject[]>;
   testDraft(slug: string, draft: AdapterDraft): Promise<ProbeOutcome>;
+  /** `actor: null` is the system: Testate Core's boot sync, which writes into Inspect only (Q9). */
   create(
-    actor: Actor,
+    actor: Actor | null,
     slug: string,
     draft: AdapterDraft,
     meta: RequestMeta
   ): Promise<AdapterWithJob>;
   get(slug: string, id: string): Promise<Adapter>;
   update(
-    actor: Actor,
+    actor: Actor | null,
     slug: string,
     id: string,
     patch: AdapterPatch,
@@ -145,7 +149,7 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
   const record = adapterRecorder(audit);
   const ingestToken = (adapter: AdapterRecord): string | null =>
     adapter.engine === "ingest" ? deps.ingest.mint(adapter.id).token : null;
-  const initJob = createInitJob({ states: deps.states, jobs: deps.jobs, now: deps.now });
+  const initFor = createInitFor({ states: deps.states, jobs: deps.jobs, now: deps.now });
   /**
    * A database joins the starting point, or is repointed at another one, only while every
    * database holds its starting point: HEAD on init and nothing moved since. That is what makes
@@ -163,11 +167,6 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
         { head: project.head.state_id, init: init.id }
       );
     }
-  };
-  const failRetest = (id: string, cause: unknown): void => {
-    if (!(cause instanceof AppError)) return;
-    if (cause.code === "HOST_BLOCKED") repo.setStatus(id, "disabled", "policy", nowIso());
-    else repo.setStatus(id, "error", cause.message, nowIso());
   };
 
   return {
@@ -195,36 +194,32 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
       if (draft.kind === "database" && takesInit(project)) assertAtInit(project);
       const mode = modeOnCreate(project, draft);
       const validated = validateConfig(draft.engine, draft.kind, draft.config, draft.secrets);
-      const outcome = await probe(draft.engine, validated, draft.secrets);
+      const outcome = await unlessTargetFault(actor, () =>
+        probe(draft.engine, validated, draft.secrets)
+      );
       const id = Bun.randomUUIDv7();
       const readonly = readonlySecretsOf(draft);
-      repo.insert({
-        id,
-        project_id: project.id,
-        kind: draft.kind,
-        engine: draft.engine,
-        name: draft.name,
-        mode,
-        config_public: validated.config,
-        config_sealed: await sealSecrets(ring, id, CONFIG_COLUMN, draft.secrets),
-        readonly_config_sealed:
-          readonly === null ? null : await sealSecrets(ring, id, READONLY_COLUMN, readonly),
-        excluded_tables: draft.excluded_tables ?? [],
-        restore_mode: draft.restore_mode ?? "atomic",
-        lock_timeout_ms: draft.lock_timeout_ms ?? 60000,
-        target_hash: validated.targetHash,
-        has_secrets: Object.keys(draft.secrets).length > 0,
-        // A token is not a user, so a token-made adapter has no creator and is an admin's.
-        created_by: actor.kind === "user" ? actor.id : null,
-        created_at: nowIso(),
-      });
-      repo.setProbe(id, probeColumns(outcome, nowIso()), nowIso());
+      repo.insert(
+        newAdapterRow(draft, {
+          id,
+          projectId: project.id,
+          mode,
+          validated,
+          sealed: await sealSecrets(ring, id, CONFIG_COLUMN, draft.secrets),
+          readonlySealed:
+            readonly === null ? null : await sealSecrets(ring, id, READONLY_COLUMN, readonly),
+          createdBy: actor?.kind === "user" ? actor.id : null,
+          at: nowIso(),
+        })
+      );
+      if (outcome instanceof AppError) failProbe(repo, id, outcome, nowIso());
+      else repo.setProbe(id, probeColumns(outcome, nowIso()), nowIso());
       const adapter = find(project.id, id);
       record(actor, "adapter.created", adapter, slug, meta, {
         engine: adapter.engine,
         kind: adapter.kind,
       });
-      const init = takesInit(project) ? await initJob(adapter, actor, meta) : null;
+      const init = await initFor(project, adapter, actor, meta);
       return { adapter: toPublic(adapter), init_job: init, ingest_token: ingestToken(adapter) };
     },
     async get(slug, id) {
@@ -241,11 +236,23 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
       ) {
         throw conflict("adapter name is taken", { name: patch.name });
       }
-      const change = await applyPatch(
-        { ring, nowIso, probe: (validated, secrets) => probe(current.engine, validated, secrets) },
-        current,
-        patch
+      const change = await unlessTargetFault(actor, () =>
+        applyPatch(
+          {
+            ring,
+            nowIso,
+            probe: (validated, secrets) => probe(current.engine, validated, secrets),
+          },
+          current,
+          patch
+        )
       );
+      // ponytail: a down target keeps its old config until a boot reaches it. Ceiling: a password
+      // rotated while the database is down. Upgrade path: store the patch, re-probe on retest.
+      if (change instanceof AppError) {
+        failProbe(repo, id, change, nowIso());
+        return { adapter: toPublic(find(project.id, id)), init_job: null };
+      }
       const reinit = change.newTarget && takesInit(project);
       if (reinit) assertAtInit(project);
       repo.updateConfig(id, change.columns, nowIso());
@@ -262,7 +269,7 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
       );
       return {
         adapter: toPublic(updated),
-        init_job: reinit ? await initJob(updated, actor, meta) : null,
+        init_job: reinit ? await initFor(project, updated, actor, meta) : null,
       };
     },
     /**
@@ -304,7 +311,7 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
         record(actor, "adapter.updated", adapter, slug, meta, { retest: "ok" });
         return outcome;
       } catch (cause: unknown) {
-        failRetest(id, cause);
+        if (cause instanceof AppError) failProbe(repo, id, cause, nowIso());
         throw cause;
       }
     },
@@ -323,6 +330,7 @@ export function createAdaptersService(deps: AdaptersDeps): AdaptersService {
       };
       return enqueueDeletion(removal, slug, id, planId, action, actor, meta);
     },
-    move: (request) => moveAdapter({ ...deps, repo, assertAtInit, initJob, record }, request),
+    move: (request) =>
+      moveAdapter({ ...deps, repo, assertAtInit, initJob: createInitJob(deps), record }, request),
   };
 }

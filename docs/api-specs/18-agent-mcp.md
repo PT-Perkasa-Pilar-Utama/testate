@@ -52,6 +52,8 @@ Every tool takes `project` (slug) except `help`, `list_projects` and `get_job`, 
 | `list_files` | `project`, `adapter`, `path?`, `cursor?` | 11.1 entries | Files adapters |
 | `preview_file` | `project`, `adapter`, `path` | `{ kind: "text" \| "json" \| "csv", content \| rows, truncated }` | 256 KiB; binaries refused |
 | `read_logs` | `project`, `adapter`, `source`, `from?`, `to?`, `level?`, `text?`, `limit?`, `cursor?` | the page of 12-logs §12.1 | 5 000 entries; always masked |
+| `get_latest_reading` | `project` | the newest reading of 13-readings, or `null` | Monitor's sample or one taken by hand |
+| `get_reading_series` | `project`, `from?`, `to?`, `step?` | the series of 13-readings | window defaults to the last hour; at most 1 000 steps |
 | `run_write_query` | `project`, `adapter`, `sql`, `limit?` | `{ columns, rows, truncated, masked_columns, write_session_id }` | `qa` only; sandbox adapters; opens or reuses the token's write session; same caps as the read query |
 | `end_write_session` | `project`, `adapter` | `{ ended, stash_state_id }` | `qa` only |
 | `take_snapshot` | `project`, `name`, `notes?`, `adapters?` | `{ state: { id, name, kind }, job }` | `qa` only; waits 15 s on the job |
@@ -59,6 +61,8 @@ Every tool takes `project` (slug) except `help`, `list_projects` and `get_job`, 
 | `get_job` | `job` | `{ id, kind, status, progress, error }` | no role check — a `viewer` agent token can poll it too; poll a job past the wait |
 | `upload_file` | `project`, `adapter`, `path`, `content`, `base64?` | 11.1 entry | `qa` only; sandbox file adapters; `content` is base64 when `base64: true`, text otherwise; over the byte budget answers `PAYLOAD_TOO_LARGE` |
 | `delete_file` | `project`, `adapter`, `path` | `{ deleted: path }` | `qa` only; sandbox file adapters; final, no stash |
+
+Testate Core (`TESTATE_MODE=core`) registers the read set alone: `help`, `list_projects`, `list_adapters`, `list_tables`, `describe_table`, `page_rows`, `get_row`, `run_readonly_query`, `read_logs`, `get_latest_reading` and `get_reading_series`. `tools/list` names those, a call to any other tool answers like an unknown name, and `resources/list` offers no states resource. `help` answers Core's guide. Its one token comes from `testate token new`: an agent token, viewer role, scoped to Inspect, 90 days.
 
 Example call and result:
 

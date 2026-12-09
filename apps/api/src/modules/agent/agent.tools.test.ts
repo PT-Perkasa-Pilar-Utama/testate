@@ -54,6 +54,7 @@ function queryToolDeps(query: DataService["query"]): AgentToolDeps {
     diffs: unused(),
     storage: unused(),
     logs: unused(),
+    readings: unused(),
     jobs: unused(),
     // SAFETY: `runTool` calls `audit.record` on every path; the rest of AuditService is unused.
     audit: { ...unused<AuditService>(), record: () => undefined },
@@ -258,12 +259,13 @@ describe("agent tools", () => {
 
   it("run_readonly_query reaches the query with dialect mongo when only mongo is given", async () => {
     let seen: QueryRequest | undefined;
-    const runtime = createAgentTools(
-      queryToolDeps((_actor: Actor, _adapterId: string, request: QueryRequest) => {
+    const runtime = createAgentTools({
+      mode: "full",
+      deps: queryToolDeps((_actor: Actor, _adapterId: string, request: QueryRequest) => {
         seen = request;
         return Promise.resolve(QUERY_RESULT);
-      })
-    );
+      }),
+    });
     await runtime.runTool(
       "run_readonly_query",
       {

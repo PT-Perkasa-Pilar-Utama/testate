@@ -133,7 +133,7 @@ export async function writeS3Settings(
   repo: SettingsRepository,
   ring: KeyRing,
   input: S3Input,
-  updatedBy: string,
+  updatedBy: string | null,
   at: string
 ): Promise<void> {
   const { access_key_id, secret_access_key, ...config } = input;

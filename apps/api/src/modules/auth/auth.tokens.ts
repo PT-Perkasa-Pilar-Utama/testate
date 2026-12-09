@@ -59,6 +59,14 @@ export type TokenDeps = {
 const DAY = 24 * 60 * 60 * 1000;
 const TOUCH_INTERVAL_MS = 60 * 1000;
 export const AGENT_DEFAULT_EXPIRY_MS = 90 * DAY;
+
+/** A new bearer secret, and what the store keeps of it: the hash and a short prefix to tell it by. */
+export type MintedSecret = { secret: string; token_hash: string; prefix: string };
+
+export function mintTokenSecret(): MintedSecret {
+  const secret = `tst_${randomSecret()}`;
+  return { secret, token_hash: sha256(secret), prefix: secret.slice(4, 12) };
+}
 export const AGENT_MAX_EXPIRY_MS = 365 * DAY;
 const RANK = { viewer: 0, qa: 1, admin: 2 } as const satisfies Record<Role, number>;
 
@@ -134,15 +142,15 @@ export function createTokenService(deps: TokenDeps): TokenService {
       // place an admin agent token could come from.
       if (agent && role === "admin") throw forbidden("role");
       assertScope(input.project_ids, role, deps.projectKind);
-      const secret = `tst_${randomSecret()}`;
+      const { secret, token_hash, prefix } = mintTokenSecret();
       const record = repo.insertToken({
         id: Bun.randomUUIDv7(),
         name: input.name,
         role,
         kind: input.kind,
         project_ids: input.project_ids,
-        token_hash: sha256(secret),
-        prefix: secret.slice(4, 12),
+        token_hash,
+        prefix,
         created_by: actor.kind === "user" ? actor.id : null,
         expires_at: agent ? agentExpiry(input.expires_at) : (input.expires_at ?? null),
         created_at: nowIso(),

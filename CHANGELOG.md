@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Testate Core.** The same binary with `TESTATE_MODE=core` runs the read-only agent surface
+  alone, for an agent that debugs a server: no web app, no users' routes, no states, checkouts,
+  diffs or imports. It reads its databases, logs and Monitor settings from `testate-core.toml`
+  at every start, serves `/mcp` to one agent token, and samples the hosts with Monitor.
+  `testate setup --core` writes both files; `testate token new` and `testate token rotate` mint
+  the token. See the README.
+- Agents read Monitor's samples with two MCP tools, `get_latest_reading` and
+  `get_reading_series`, in the full product and in Core.
+
 ## 2.1.0
 
 Testate graphs the hosts, pm2 apps and database servers behind each project, and its dependencies

@@ -66,6 +66,14 @@ export const AGENT_TOOL_INPUTS = {
     limit: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(LOG_LINE_MAX))),
     cursor: v.optional(v.string()),
   }),
+  // Monitor's samples, as `GET .../readings` and `.../readings/series` answer them (#105, Q5).
+  get_latest_reading: v.object({ project: slugSchema }),
+  get_reading_series: v.object({
+    project: slugSchema,
+    from: v.optional(timestampSchema),
+    to: v.optional(timestampSchema),
+    step: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(86_400))),
+  }),
   // The tester half (23 §23.2). Listed for every agent; a viewer token is refused when it calls
   // one, which is a clearer answer than a tool that is not there.
   run_write_query: v.object({

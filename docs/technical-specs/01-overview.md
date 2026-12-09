@@ -85,7 +85,9 @@ In scope: stateless hash generator (argon2id, bcrypt, sha256, sha512, hmac with 
 
 ### 1.2.16 `agent`
 
-In scope: read-only MCP server for AI agents with agent-kind tokens, masked results, lower caps, fixture extraction, per-call audit. Stories 134 to 139.
+In scope: read-only MCP server for AI agents with agent-kind tokens, masked results, lower caps, fixture extraction, per-call audit, and Monitor's samples (`get_latest_reading`, `get_reading_series`). Stories 134 to 139.
+
+Testate Core is the same binary with `TESTATE_MODE=core`: `core.ts` mounts health and `/mcp` only, registers the read set of tools, and takes its adapters and settings from `testate-core.toml` into the Inspect project. Out of scope there: write tools, states, checkouts, diffs, imports, the web app, more than one agent token, and MCP over stdio. Story 172; `../decisions/2026-12-09-testate-core.md`.
 
 ### 1.2.17 Editing, policies, and fixtures (inside `data` and `imports`)
 

@@ -17,6 +17,6 @@ test("every @story tag names a PRD story, and the coverage report is written", (
   writeFileSync(join(E2E_DIR, "coverage.md"), report.markdown);
   expect(report.unknownTags).toStrictEqual([]);
   expect(report.duplicates).toStrictEqual([]);
-  expect(report.total).toBe(165);
+  expect(report.total).toBe(166);
   expect(report.uncovered).toStrictEqual([]);
 });

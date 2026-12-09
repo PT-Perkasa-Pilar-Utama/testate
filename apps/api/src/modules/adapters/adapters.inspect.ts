@@ -61,9 +61,10 @@ export function assertModeChangeable(project: Kind, adapterKind: AdapterKind): v
 export function assertMayManage<T extends { created_by: string | null }>(
   project: Kind | null,
   adapter: T,
-  actor: Actor
+  actor: Actor | null
 ): T {
-  if (project?.kind !== "inspect" || actor.role === "admin") return adapter;
+  // `null` is the system: Core's boot sync manages the adapters its file lists (Q9).
+  if (actor === null || project?.kind !== "inspect" || actor.role === "admin") return adapter;
   if (actor.kind === "user" && adapter.created_by === actor.id) return adapter;
   throw forbidden("not_adapter_owner");
 }

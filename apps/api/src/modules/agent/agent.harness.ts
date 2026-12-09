@@ -17,14 +17,21 @@ import { createProjectsService } from "../projects/projects.service.ts";
 import { createLogsService } from "../logs/logs.service.ts";
 import { createStatesService } from "../states/states.service.ts";
 import type { StatesService } from "../states/states.service.ts";
+import { createReadingsRepository } from "../readings/readings.repository.ts";
+import { createReadingsService } from "../readings/readings.service.ts";
+import type { ReadingsService } from "../readings/readings.service.ts";
+import { readingSources } from "../readings/readings.sources.ts";
 import { createStorageService } from "../storage/storage.service.ts";
 import type { AgentContext, AgentRuntime } from "./agent.service.ts";
+import { coreAgentGuide } from "./agent.guide.ts";
 import { createAgentTools } from "./agent.tools.ts";
 import { logsDepsOf } from "../../../test/logs.ts";
 
 export type Harness = {
   harness: AdaptersHarness;
   runtime: AgentRuntime;
+  /** The same services as Testate Core wires them: the read set alone (Q5). */
+  core: AgentRuntime;
   adapterId: string;
   /** A viewer agent token, which is what every agent token used to be. */
   ctx: AgentContext;
@@ -33,6 +40,8 @@ export type Harness = {
   /** The services behind get_state and diff_summary, so a spec can create what they read. */
   diffs: DiffsService;
   states: StatesService;
+  /** Monitor's service, so a spec can take the sample the reading tools read. */
+  readings: ReadingsService;
 };
 
 export async function createHarness(): Promise<Harness> {
@@ -84,25 +93,56 @@ export async function createHarness(): Promise<Harness> {
     jobs: harness.runtime.jobs,
     now: harness.now,
   });
-  const runtime = createAgentTools({
-    projects,
-    projectsRepo: harness.projectsRepo,
-    adapters: harness.adapters,
-    adaptersRepo: harness.repo,
-    data,
-    states,
-    diffs,
-    storage: createStorageService({
-      projects: harness.projectsRepo,
+  const logs = createLogsService(logsDepsOf(harness));
+  const readings = createReadingsService({
+    repo: createReadingsRepository(harness.db),
+    projects: harness.projectsRepo,
+    adapters: harness.repo,
+    ...readingSources({
+      engines: harness.engines,
+      ring: harness.ring,
       files: harness.files,
-      hostKeys: harness.hostKeys,
-      audit: harness.audit,
-      now: harness.now,
+      pause: async () => {},
     }),
-    logs: createLogsService(logsDepsOf(harness)),
-    audit: harness.audit,
-    checkouts,
-    jobs: harness.runtime.jobs,
+    now: harness.now,
+  });
+  const runtime = createAgentTools({
+    mode: "full",
+    deps: {
+      projects,
+      projectsRepo: harness.projectsRepo,
+      adapters: harness.adapters,
+      adaptersRepo: harness.repo,
+      data,
+      states,
+      diffs,
+      storage: createStorageService({
+        projects: harness.projectsRepo,
+        files: harness.files,
+        hostKeys: harness.hostKeys,
+        audit: harness.audit,
+        now: harness.now,
+      }),
+      logs,
+      readings,
+      audit: harness.audit,
+      checkouts,
+      jobs: harness.runtime.jobs,
+    },
+  });
+  const core = createAgentTools({
+    mode: "core",
+    deps: {
+      projects,
+      projectsRepo: harness.projectsRepo,
+      adapters: harness.adapters,
+      adaptersRepo: harness.repo,
+      data,
+      logs,
+      readings,
+      audit: harness.audit,
+      guide: coreAgentGuide,
+    },
   });
   const actor: Actor = {
     kind: "token",
@@ -128,6 +168,7 @@ export async function createHarness(): Promise<Harness> {
   return {
     harness,
     runtime,
+    core,
     adapterId: adapter.id,
     ctx: { actor, scope: null, meta: TEST_META },
     tester,
@@ -136,6 +177,7 @@ export async function createHarness(): Promise<Harness> {
     // tool nobody can test.
     diffs,
     states,
+    readings,
   };
 }
 

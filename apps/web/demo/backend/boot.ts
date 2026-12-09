@@ -251,6 +251,7 @@ export async function bootDemo(world: DemoWorld): Promise<DemoBackend> {
         adaptersRepo: wiring.adapters,
         storage,
         logs,
+        readings,
         jobs,
         audit,
         ...core,

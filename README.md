@@ -55,6 +55,28 @@ Windows and download checks: [Install](docs/INSTALL.md). From 1.x: [Upgrade](doc
 Before you add the first database, read [Connecting a database](docs/CONNECTING.md): the host is
 the one setting that catches people.
 
+## Testate Core: an agent on a broken server
+
+Testate Core is the same binary with the read-only agent surface alone: no web app and no users.
+It reads the databases, logs and host that you list in one file, and serves them over MCP to one
+agent token.
+
+```sh
+testate setup --core        # env file, plus testate-core.toml beside it (mode 600)
+$EDITOR ~/.config/testate/testate-core.toml
+testate start               # or testate service install
+testate token new           # printed once
+claude mcp add --transport http testate-core http://localhost:7378/api/v1/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+List a database to read its tables and server counters, and an `sftp` adapter on a host to sample
+its CPU, memory, disk and pm2 apps; the template `setup --core` writes shows both. Every start
+reads the file again: an adapter added there is created, one removed is removed. To
+read a database on the same host, set `deny = []` under `[network]`, because the default deny
+list blocks loopback. `testate token rotate` replaces the token. Decisions:
+[Testate Core](docs/decisions/2026-12-09-testate-core.md).
+
 ## Reset a database from CI
 
 ```sh

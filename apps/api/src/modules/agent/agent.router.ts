@@ -5,7 +5,8 @@ import { requireAgentToken, requireRole } from "../../lib/http/auth.ts";
 import { describe } from "../../lib/openapi.ts";
 import type { AgentHandlers } from "./agent.handler.ts";
 
-export function createAgentRouter(h: AgentHandlers): Hono {
+/** `/mcp` alone: everything Testate Core mounts of the agent surface (decision log Q6). */
+export function createMcpRouter(h: Pick<AgentHandlers, "post" | "get">): Hono {
   const router = new Hono();
   router.post(
     "/mcp",
@@ -19,6 +20,11 @@ export function createAgentRouter(h: AgentHandlers): Hono {
     describe("agent", "MCP event stream (not implemented)", v.unknown()),
     h.get
   );
+  return router;
+}
+
+export function createAgentRouter(h: AgentHandlers): Hono {
+  const router = createMcpRouter(h);
   // The same guide the `help` tool and the `testate://guide` resource serve, for whoever is
   // wiring the agent up. `requireRole` rather than `requireAgentToken`: an agent already has two
   // doors to it over MCP, and this one is for the person building the integration.

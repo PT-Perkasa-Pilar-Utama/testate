@@ -1,4 +1,9 @@
+import { spawnSync } from "node:child_process";
+import { chmodSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, test } from "@playwright/test";
+import { E2E_DIR } from "../playwright.config.ts";
 
 import {
   bootApi,
@@ -199,4 +204,39 @@ test("an admin locked out of its own instance recovers through the environment",
   );
   expect(refusal.code).toBe(78);
   expect(refusal.stderr).toContain("no user named nobody");
+});
+
+test("@story-172 runs Testate Core: an agent token lists the read tools and nothing else answers", async () => {
+  test.setTimeout(120_000);
+  const dir = bootDir("core");
+  const corePath = join(dir, "testate-core.toml");
+  writeFileSync(corePath, "[monitor]\ninterval_seconds = 0\n");
+  chmodSync(corePath, 0o600);
+  const env = bootEnv(join(dir, "data"), newKey(), 3120, {
+    TESTATE_MODE: "core",
+    TESTATE_CORE_CONFIG: corePath,
+  });
+  const booted = await bootApi(env);
+  try {
+    // A HOME of its own, so the CLI never reads the default env file of whoever runs the suite.
+    const minted = spawnSync("bun", ["apps/api/src/index.ts", "token", "new"], {
+      cwd: join(E2E_DIR, ".."),
+      env: { ...process.env, ...env, HOME: dir, XDG_CONFIG_HOME: join(dir, "config") },
+    });
+    const token = minted.stdout.toString().split("\n")[0] ?? "";
+    expect(token).toMatch(/^tst_/);
+    const reply = await fetch(`${booted.base}/api/v1/mcp`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+    const body: { result: { tools: { name: string }[] } } = await reply.json();
+    const names = body.result.tools.map((tool) => tool.name);
+    expect(names).toContain("get_reading_series");
+    expect(names).not.toContain("take_snapshot");
+    for (const path of ["/", "/api/v1/projects", "/api/v1/auth/login", "/api/v1/docs"])
+      expect([path, (await fetch(`${booted.base}${path}`)).status]).toStrictEqual([path, 404]);
+  } finally {
+    await booted.stop();
+  }
 });

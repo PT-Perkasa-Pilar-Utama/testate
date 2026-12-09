@@ -117,6 +117,8 @@ jobs:
         run: bun scripts/binary/build-binaries.ts --skip-web
       - name: setup and a per-user service from the binary
         run: sh scripts/binary/smoke-cli.sh .bin-build/linux_amd64/testate
+      - name: Testate Core from the binary
+        run: sh scripts/binary/smoke-core.sh .bin-build/linux_amd64/testate
 
   image:
     name: docker build
