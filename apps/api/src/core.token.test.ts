@@ -18,10 +18,10 @@ afterEach(async () => {
 
 type BootEnv = Parameters<typeof boot>[0];
 
-function coreEnv(): BootEnv {
+function coreEnv(file = ""): BootEnv {
   const dir = mkdtempSync(join(tmpdir(), "testate-core-token-"));
   const path = join(dir, "testate-core.toml");
-  writeFileSync(path, "");
+  writeFileSync(path, file);
   chmodSync(path, 0o600);
   return {
     TESTATE_MODE: "core",
@@ -44,15 +44,52 @@ const listed = v.object({
   result: v.object({ tools: v.array(v.object({ name: v.string() })) }),
 });
 
-async function listTools(app: App, token: string): Promise<Response> {
+/** One JSON-RPC call an agent sends; `id` and `jsonrpc` are added here. */
+type RpcCall = { method: string; params?: { name: string; arguments: { project: string } } };
+
+async function rpc(app: App, token: string, body: RpcCall): Promise<Response> {
   return app.fetch(
     new Request("http://core.test/api/v1/mcp", {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...body }),
     })
   );
 }
+
+async function listTools(app: App, token: string): Promise<Response> {
+  return rpc(app, token, { method: "tools/list" });
+}
+
+const called = v.object({
+  result: v.object({ content: v.array(v.object({ text: v.string() })) }),
+});
+const latest = v.nullable(v.object({ source: v.string() }));
+
+/** `get_latest_reading` over /mcp, as an agent calls it. */
+async function latestReading(app: App, token: string): Promise<{ source: string } | null> {
+  const reply = await rpc(app, token, {
+    method: "tools/call",
+    params: { name: "get_latest_reading", arguments: { project: "inspect" } },
+  });
+  const text = v.parse(called, await reply.json()).result.content[0]?.text ?? "null";
+  return v.parse(latest, JSON.parse(text));
+}
+
+// A database on a closed local port: the probe and every sample fail fast, and the sample says so.
+const SAMPLED = `[monitor]
+interval_seconds = 1
+
+[network]
+deny = []
+
+[[adapters]]
+name = "closed"
+kind = "database"
+engine = "postgres"
+config = { host = "127.0.0.1", port = 1, database = "x", user = "x" }
+secrets = { password = "x" }
+`;
 
 describe("Testate Core's agent token", () => {
   it("lets an agent list Core's read tools over /mcp with the token it prints", async () => {
@@ -80,5 +117,18 @@ describe("Testate Core's agent token", () => {
 
   it("asks for a first start before there is a database to write the token into", () => {
     expect(() => mintCoreToken(loadConfig(coreEnv()), "new")).toThrow("start Testate Core once");
+  });
+
+  it("samples its adapters on Monitor's interval, and an agent reads the sample", async () => {
+    const env = coreEnv(SAMPLED);
+    const app = await started(env);
+    app.start();
+    const { token } = mintCoreToken(loadConfig(env), "new");
+    let reading = await latestReading(app, token);
+    for (let tries = 0; reading === null && tries < 40; tries += 1) {
+      await Bun.sleep(250);
+      reading = await latestReading(app, token);
+    }
+    expect(reading?.source).toBe("poll");
   });
 });

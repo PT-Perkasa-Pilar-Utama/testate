@@ -147,11 +147,20 @@ const CORE_TEMPLATE = `# Testate Core's adapters and settings, read at every sta
 # interval_seconds = 30   # seconds between samples; 0 pauses polling
 # samples_days = 7        # days a sample is kept
 
+# A database: Monitor reads its server counters, and agents read its tables.
 # [[adapters]]
 # name = "orders"
 # kind = "database"
 # engine = "postgres"
 # config = { host = "db.internal", port = 5432, database = "orders", user = "reader" }
+# secrets = { password = "..." }
+
+# A host over SFTP: Monitor reads its CPU, memory, disk and pm2 apps from /proc.
+# [[adapters]]
+# name = "app-host"
+# kind = "storage"
+# engine = "sftp"
+# config = { host = "app.internal", port = 22, user = "monitor", root_path = "/" }
 # secrets = { password = "..." }
 `;
 

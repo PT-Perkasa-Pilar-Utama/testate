@@ -70,7 +70,9 @@ claude mcp add --transport http testate-core http://localhost:7378/api/v1/mcp \
   --header "Authorization: Bearer <token>"
 ```
 
-Every start reads the file again: an adapter added there is created, one removed is removed. To
+List a database to read its tables and server counters, and an `sftp` adapter on a host to sample
+its CPU, memory, disk and pm2 apps; the template `setup --core` writes shows both. Every start
+reads the file again: an adapter added there is created, one removed is removed. To
 read a database on the same host, set `deny = []` under `[network]`, because the default deny
 list blocks loopback. `testate token rotate` replaces the token. Decisions:
 [Testate Core](docs/decisions/2026-12-09-testate-core.md).
