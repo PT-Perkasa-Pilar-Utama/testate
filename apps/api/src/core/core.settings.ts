@@ -1,12 +1,14 @@
 /**
  * The settings `testate-core.toml` owns: Monitor's interval and retention, and Netguard's deny
- * list (decision log Q2). Only keys the file sets and the store holds differently are written, so
- * a second boot with the same file writes nothing. Run before the adapters sync: a database on the
+ * list (decision log Q2). The file is the only source, so a key it leaves out means the product's
+ * default: removing `deny = []` puts loopback back on the deny list. Only values the store holds
+ * differently are written, so a second boot with the same file writes nothing. Run before the adapters sync: a database on the
  * same host is refused by the default deny list until the file's list replaces it.
  */
 import type { Settings } from "@testate/shared";
 
 import type { RequestMeta } from "../lib/http/auth.ts";
+import { SETTINGS_DEFAULTS } from "../modules/settings/settings.service.ts";
 import type { SettingsService } from "../modules/settings/settings.service.ts";
 import type { CoreConfig } from "./core.config.ts";
 
@@ -20,18 +22,19 @@ type SettingsChange = { patch: SettingsPatch; keys: string[] };
 function patchOf(current: Settings, config: CoreConfig): SettingsChange {
   const patch: SettingsPatch = {};
   const keys: string[] = [];
-  const interval = config.monitor.interval_seconds;
-  if (interval !== undefined && interval !== current.limits.monitor_interval_seconds) {
+  const interval =
+    config.monitor.interval_seconds ?? SETTINGS_DEFAULTS.limits.monitor_interval_seconds;
+  if (interval !== current.limits.monitor_interval_seconds) {
     patch.limits = { monitor_interval_seconds: interval };
     keys.push("limits.monitor_interval_seconds");
   }
-  const days = config.monitor.samples_days;
-  if (days !== undefined && days !== current.retention.monitor_days) {
+  const days = config.monitor.samples_days ?? SETTINGS_DEFAULTS.retention.monitor_days;
+  if (days !== current.retention.monitor_days) {
     patch.retention = { monitor_days: days };
     keys.push("retention.monitor_days");
   }
-  const deny = config.network.deny;
-  if (deny !== undefined && !Bun.deepEquals(deny, current.netguard.deny)) {
+  const deny = config.network.deny ?? SETTINGS_DEFAULTS.netguard.deny;
+  if (!Bun.deepEquals(deny, current.netguard.deny)) {
     patch.netguard = { deny };
     keys.push("netguard.deny");
   }

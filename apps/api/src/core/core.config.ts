@@ -12,7 +12,14 @@ const count = (min: number) => v.pipe(v.number(), v.integer(), v.minValue(min));
 const adapterEntrySchema = v.strictObject({
   name: adapterDraftSchema.entries.name,
   kind: adapterDraftSchema.entries.kind,
-  engine: adapterDraftSchema.entries.engine,
+  // An ingest adapter needs the push route and its token, and Core mounts neither (deferred).
+  engine: v.pipe(
+    adapterDraftSchema.entries.engine,
+    v.check(
+      (engine) => engine !== "ingest",
+      "Testate Core has no ingest route; use another log engine"
+    )
+  ),
   config: adapterDraftSchema.entries.config,
   secrets: v.optional(adapterDraftSchema.entries.secrets, {}),
   excluded_tables: adapterDraftSchema.entries.excluded_tables,

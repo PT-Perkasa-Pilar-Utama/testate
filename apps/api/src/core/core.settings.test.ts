@@ -41,11 +41,27 @@ describe("the settings testate-core.toml owns", () => {
     expect(await syncCoreSettings(settings, parseCoreConfig(FILE))).toStrictEqual([]);
   });
 
-  it("leaves a setting the file does not name as it was", async () => {
+  it("puts a setting the file no longer names back to the product's default", async () => {
     const h = await createAdaptersHarness();
     const settings = createTestSettings(h.db, h.audit, h.now);
-    const before = await settings.get();
+    const defaults = await settings.get();
+    await syncCoreSettings(settings, parseCoreConfig(FILE));
+    await syncCoreSettings(settings, parseCoreConfig(""));
+    const after = await settings.get();
+    expect([
+      after.limits.monitor_interval_seconds,
+      after.retention.monitor_days,
+      after.netguard.deny,
+    ]).toStrictEqual([
+      defaults.limits.monitor_interval_seconds,
+      defaults.retention.monitor_days,
+      defaults.netguard.deny,
+    ]);
+  });
+
+  it("writes nothing for an empty file on a store that holds the defaults", async () => {
+    const h = await createAdaptersHarness();
+    const settings = createTestSettings(h.db, h.audit, h.now);
     expect(await syncCoreSettings(settings, parseCoreConfig(""))).toStrictEqual([]);
-    expect((await settings.get()).netguard.deny).toStrictEqual(before.netguard.deny);
   });
 });

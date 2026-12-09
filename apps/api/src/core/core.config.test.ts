@@ -87,4 +87,11 @@ describe("testate-core.toml", () => {
       "no Core configuration file"
     );
   });
+
+  it("refuses an ingest adapter, which needs a route Core does not mount", () => {
+    const text = `[[adapters]]\nname = "pushed"\nkind = "logs"\nengine = "ingest"\nconfig = {}\n`;
+    expect(() => parseCoreConfig(text)).toThrow(
+      "adapters.0.engine: Testate Core has no ingest route"
+    );
+  });
 });
