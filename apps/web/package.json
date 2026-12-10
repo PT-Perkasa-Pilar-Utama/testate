@@ -26,7 +26,7 @@
     "valibot": "1.6.0"
   },
   "devDependencies": {
-    "@noble/hashes": "2.4.0",
+    "@noble/hashes": "2.5.0",
     "@solidjs/vite-plugin": "3.0.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/sql.js": "1.16.1",
