@@ -17,7 +17,7 @@
     "hono-openapi": "1.6.0",
     "mongodb": "7.10.0",
     "ssh2": "1.17.0",
-    "ssh2-sftp-client": "12.1.1",
+    "ssh2-sftp-client": "13.0.1",
     "valibot": "1.6.0"
   },
   "devDependencies": {
