@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "cizgile": "0.3.0",
+    "cizgile": "1.0.0",
     "valibot": "1.6.0"
   }
 }
