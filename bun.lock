@@ -19,7 +19,7 @@
     },
     "apps/api": {
       "name": "@testate/api",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "dependencies": {
         "@hono/standard-validator": "0.4.1",
         "@testate/shared": "workspace:*",
@@ -39,7 +39,7 @@
     },
     "apps/web": {
       "name": "@testate/web",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "dependencies": {
         "@codemirror/autocomplete": "6.20.4",
         "@codemirror/commands": "6.11.2",
@@ -70,9 +70,9 @@
     },
     "packages/shared": {
       "name": "@testate/shared",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "dependencies": {
-        "cizgile": "0.3.0",
+        "cizgile": "1.0.0",
         "valibot": "1.6.0",
       },
     },
@@ -393,7 +393,7 @@
 
     "bun-types": ["bun-types@1.4.2", "", { "dependencies": { "@types/node": "*" } }, "sha512-bxV1FgK7yBIzjRe5zBozIM4Bem11ZJcCXSrjWRG3YWLt8yFDePu4cLjpebO8OvPeIE9trbyPF4fuj3Cia4Fj3w=="],
 
-    "cizgile": ["cizgile@0.3.0", "", {}, "sha512-Jim1gEgBB7de9jNFBV4voYFZqhnfu8YkFV+G6ZsQHApJaS3VQT0vMusPSprTYrkbwoGY/LlXSFTPY4Y9ZMyY3g=="],
+    "cizgile": ["cizgile@1.0.0", "", {}, "sha512-+jYyqFbIoep8Jfxtc2Ifb7nIYywowMZqx8cYi7kLv8oWDOwJLZJPE/B1TvjEwy+xtzbwIoSNHlJ6B8cG08bwog=="],
 
     "concat-stream": ["concat-stream@2.0.0", "", { "dependencies": { "buffer-from": "^1.0.0", "inherits": "^2.0.3", "readable-stream": "^3.0.2", "typedarray": "^0.0.6" } }, "sha512-MWufYdFw53ccGjCA+Ol7XJYpAlW6/prSMzuPOTRnJGcGzuhLn4Scrz7qf6o8bROZ514ltazcIFJZevcfbo0x7A=="],
 
