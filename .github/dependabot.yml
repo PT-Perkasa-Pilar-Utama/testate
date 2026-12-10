@@ -1,14 +1,18 @@
-# Weekly update pull requests for the workspace's packages (bun.lock) and for the actions the
+# Monthly update pull requests for the workspace's packages (bun.lock) and for the actions the
 # workflows pin by commit SHA, so the pins keep moving without anyone watching release feeds.
 version: 2
 updates:
   - package-ecosystem: "bun"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    # Majors get their own pull request, apart from minor and patch, because one major that
+    # breaks the build would otherwise hold back every safe bump with it (#131 held back 30).
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+      major:
+        update-types: ["major"]
     # @types/bun has to match the Bun the binary is built with, and Bun stays on 1.4.2 until a
     # stable release ships --trim (#133). Remove this when #133 moves Bun.
     ignore:
@@ -17,11 +21,14 @@ updates:
   - package-ecosystem: "npm"
     directory: "/scripts/binary/pm2"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    groups:
+      pm2:
+        patterns: ["*"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     # One pull request for every action, not one per action: CodeQL's init, analyze and
     # upload-sarif have to move together, and three separate bumps each failed the others' checks.
     groups:
