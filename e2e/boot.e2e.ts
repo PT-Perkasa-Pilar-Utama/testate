@@ -223,7 +223,7 @@ test("@story-172 runs Testate Core: an agent token lists the read tools and noth
       cwd: join(E2E_DIR, ".."),
       env: { ...process.env, ...env, HOME: dir, XDG_CONFIG_HOME: join(dir, "config") },
     });
-    const token = minted.stdout.toString().split("\n")[0] ?? "";
+    const [token = ""] = minted.stdout.toString().split("\n");
     expect(token).toMatch(/^tst_/);
     const reply = await fetch(`${booted.base}/api/v1/mcp`, {
       method: "POST",

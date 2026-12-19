@@ -1,5 +1,4 @@
 {
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "jest"],
 
   // anti-slop is vendored from https://github.com/dmmulroy/anti-slop (MIT). It

@@ -7,7 +7,7 @@
 - **Author:** Tech Lead
 - **Status:** Active
 
-Rules marked **(enforced)** are checked by oxlint, oxfmt, tsc, or a git hook; reviewers do not check them by hand. Every other rule is on the [code review checklist](CODE_REVIEW_CHECKLIST.md). The seed rules from Sprint 0 (§1 and §2) stand unchanged.
+Rules marked **(enforced)** are checked by `bun lint`, `bun fmt`, `bun check`, or a git hook; reviewers do not check them by hand. Every other rule is on the [code review checklist](CODE_REVIEW_CHECKLIST.md). The seed rules from Sprint 0 (§1 and §2) stand unchanged.
 
 ---
 
@@ -26,7 +26,7 @@ A tautological test cannot fail when the behaviour it names is broken. It costs 
 
 Rule: every test names one behaviour and fails when that behaviour breaks. Before a test is committed, the author breaks the implementation once (invert the condition, delete the branch) and watches the test fail. A test that stays green is rewritten or deleted.
 
-Enforced by the oxlint `jest` plugin **(enforced)**: `expect-expect`, `no-conditional-expect`, `no-conditional-in-test`, `no-standalone-expect`, `valid-expect`, `no-identical-title`, `no-disabled-tests`, `no-focused-tests`, `prefer-strict-equal`, `require-to-throw-message`. `anti-slop/no-module-mocking` forbids `mock.module()`, so a test cannot replace the unit it names. Contract tests use `expectContract(schema, mock, breakIt)` from `apps/api/src/test/contract.ts`: the mock must parse, and the broken clone must fail. The remaining forms are review items.
+Set to error in `.oxlintrc.json` through the `jest` plugin: `expect-expect`, `no-conditional-expect`, `no-conditional-in-test`, `no-standalone-expect`, `valid-expect`, `no-identical-title`, `no-disabled-tests`, `no-focused-tests`, `prefer-strict-equal`, `require-to-throw-message`. On a file that imports `bun:test`, `bun lint` applies only `no-conditional-in-test` of these **(enforced)**; the others are review items there until the `bun:test/*` rules are on. `anti-slop/no-module-mocking` forbids `mock.module()`, so a test cannot replace the unit it names. Contract tests use `expectContract(schema, mock, breakIt)` from `apps/api/src/test/contract.ts`: the mock must parse, and the broken clone must fail. The remaining forms are review items.
 
 ## 2. Cyclomatic complexity gate
 
@@ -97,7 +97,7 @@ Why 10: a function with more than ten paths cannot be covered by a handful of te
 ## 11. Git
 
 - Conventional Commits; subject 80 characters or fewer **(enforced by lefthook `commit-msg`)**.
-- Pre-commit runs oxfmt on staged files, oxlint, and type-check **(enforced)**. CI runs `bun run complete-check`, boots the bundle, and smokes it.
+- Pre-commit runs `bun fmt` and `bun lint` on staged files, and type-check **(enforced)**. CI runs `bun run complete-check`, boots the bundle, and smokes it.
 - A pull request cites the story and the spec sections it implements and updates `docs/api-specs/_index.md`.
 
 ## 12. Dependencies

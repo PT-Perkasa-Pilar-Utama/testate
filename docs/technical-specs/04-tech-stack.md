@@ -6,7 +6,7 @@ Every choice below was confirmed in the architecture grill on 2026-08-28. Versio
 
 | Component | Technology | Justification |
 | --- | --- | --- |
-| Runtime | Bun 1.4.0 (verified) | One runtime for API, jobs, scripts, tests, and bundling. Native `SQL`, `S3Client`, `password`, `randomUUIDv7`, `CompressionStream` |
+| Runtime | Bun 1.5.0 (verified) | One runtime for API, jobs, scripts, tests, and bundling. Native `SQL`, `S3Client`, `password`, `randomUUIDv7`, `CompressionStream` |
 | Language | TypeScript 7.0.2 (verified), `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax` | Native compiler keeps `type-check` fast on a monorepo; already proven with Solid 2 + Vite 8 in Audionesia |
 | Package manager | Bun workspaces | `bun install` never builds ssh2's optional native addon, which crashes under Bun; npm would |
 | Module format | ESM only | Bun and Vite defaults |
@@ -78,7 +78,7 @@ Every choice below was confirmed in the architecture grill on 2026-08-28. Versio
 | API | Hono `app.request()` in-process with the fake engine and a temporary metadata database |
 | Contract | The engine and file contract suites against `deploy/compose.engines.yml` (Postgres 13 and 17, MySQL 8.0 and 8.4, MariaDB 10.6 and 11, MongoDB 6 and 8, MinIO, SFTP, FTP) |
 | Smoke | Playwright 1.62.1 driving the built app (`scripts/smoke.ts`) |
-| Lint and format | oxlint 1.80.0 + `@oxlint/plugins` 1.80.0 + vendored anti-slop + `eslint-plugin-solid` 0.16.1 (v2 rules) + `jest` plugin; oxfmt 0.65.0 (verified) |
+| Lint, format, types | `bun lint` on `.oxlintrc.json`, with `@oxlint/plugins` 1.96.0 + vendored anti-slop + `eslint-plugin-solid` 0.20.1 (v2 rules) + `jest` plugin; `bun fmt` on `.oxfmtrc.json`; `bun check` (TypeScript 7.1). All three ship in the pinned Bun (verified) |
 | Hooks | lefthook 2.1.10 (verified): format staged, lint staged, type-check on commit; conventional commit message check |
 | CI | GitHub Actions `ci.yml` on every push: fmt, lint, type-check, unit, API, build. On a pull request, a version tag or on demand it also runs the engine contract suites (`bun run contract`, which fails on a skipped suite), the browser suite, and the image build. There is no dependency scan yet. `deploy-image.yml` on manual dispatch: skips a published `package.json` version, builds the fat image, profiles it with docker-slim while it boots and answers the health probes, pushes `<version>` and `latest` to GHCR |
 
@@ -86,7 +86,7 @@ Every choice below was confirmed in the architecture grill on 2026-08-28. Versio
 
 | Component | Technology |
 | --- | --- |
-| Image | `oven/bun:1.4-slim` runtime stage, `ghcr.io/pt-perkasa-pilar-utama/testate:<semver>` and `:latest` |
+| Image | `oven/bun:1.5-slim` runtime stage, `ghcr.io/pt-perkasa-pilar-utama/testate:<semver>` and `:latest` |
 | Process | `bun dist/index.js`, port 7378, `SIGTERM` graceful shutdown |
 | Reverse proxy | nginx example in `deploy/nginx.conf`; any proxy that forwards `X-Forwarded-Proto` and `X-Request-Id` works |
 | Orchestration | docker compose example; no cluster mode |
@@ -113,5 +113,5 @@ Every choice below was confirmed in the architecture grill on 2026-08-28. Versio
 - `package.json` pins exact versions for everything under `apps/` and `packages/`. No `^` or `~`.
 - Solid 2.0 packages move together: `solid-js`, `@solidjs/web`, and `@solidjs/vite-plugin` are bumped in one commit after the smoke run passes.
 - Engine drivers (`mongodb`, `ssh2`, `basic-ftp`) are bumped only after the contract suite passes on the CI matrix.
-- The Docker base image tag is `oven/bun:1.4-slim`; a minor Bun bump is a pull request that runs the full matrix.
+- The Docker base image tag is `oven/bun:1.5-slim`; a minor Bun bump is a pull request that runs the full matrix.
 - `tools/oxlint/anti-slop` is updated by copying upstream, never edited.

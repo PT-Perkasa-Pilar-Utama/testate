@@ -13,6 +13,17 @@
 - Agents read Monitor's samples with two MCP tools, `get_latest_reading` and
   `get_reading_series`, in the full product and in Core.
 
+### Changed
+
+- Testate runs on Bun 1.5.0, with its security fixes for TLS, HTTP, WebSocket and the database
+  clients. Bun itself grew, so the downloads did too: 40 to 44 MB for Linux and Windows and 31 to
+  34 MB for macOS, up to 6 MB more than 2.1.0. The base of the Docker image is about 40 MB larger.
+
+### Fixed
+
+- `testate service status` and `testate service logs` exit with 128 plus the signal when a signal
+  ended the command they ran. They exited 0.
+
 ## 2.1.0
 
 Testate graphs the hosts, pm2 apps and database servers behind each project, and its dependencies

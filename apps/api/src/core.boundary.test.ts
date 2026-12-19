@@ -23,10 +23,14 @@ function reached(entry: string): Set<string> {
   return new Set([...seen].map((file) => relative(SRC, file)));
 }
 
+function isExcluded(file: string): boolean {
+  return EXCLUDED.test(file) || file === ALL_ROUTES;
+}
+
 describe("what Testate Core reaches", () => {
   it("reaches no handler or router of an excluded module, and not the full router", () => {
     const files = [...reached("core.ts")];
-    expect(files.filter((file) => EXCLUDED.test(file) || file === ALL_ROUTES)).toStrictEqual([]);
+    expect(files.filter(isExcluded)).toStrictEqual([]);
   });
 
   it("does reach the two routers it mounts, so the walk sees the graph", () => {

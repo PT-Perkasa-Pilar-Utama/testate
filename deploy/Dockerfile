@@ -10,7 +10,7 @@
 ARG VERSION=0.0.0-local
 
 # ---- build ----
-FROM oven/bun:1.4@sha256:5ff609364c049b54eb0ff560ec96319729a972078ef2c755d758f0c6ef89c2d6 AS build
+FROM oven/bun:1.5@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS build
 WORKDIR /src
 COPY package.json bun.lock bunfig.toml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
@@ -27,7 +27,7 @@ RUN bun run build
 # ---- runtime ----
 # The API is one bundled file (bun build --target=bun) and SQLite ships inside Bun,
 # so the runtime carries no node_modules: dist/, the migrations next to it, and the SPA.
-FROM oven/bun:1.4-slim@sha256:e0ee68d16ccb9927bf02aa7dd8fd4bf3369ee6d46da04faa72b05ce8bfd135f6 AS runtime
+FROM oven/bun:1.5-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS runtime
 WORKDIR /app
 
 LABEL org.opencontainers.image.title="testate" \

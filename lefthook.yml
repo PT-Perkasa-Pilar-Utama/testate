@@ -14,7 +14,7 @@ pre-commit:
         - ".claude/**"
         - "tools/**"
         - "docs/**"
-      run: bunx oxfmt {staged_files}
+      run: bun fmt --no-script {staged_files}
       stage_fixed: true
 
     lint:
@@ -22,7 +22,7 @@ pre-commit:
       exclude:
         - ".claude/**"
         - "tools/**"
-      run: bunx oxlint {staged_files}
+      run: bun lint --no-script {staged_files}
 
     type-check:
       glob: "*.{ts,tsx}"

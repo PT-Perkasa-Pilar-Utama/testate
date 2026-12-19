@@ -20,7 +20,7 @@ graph TB
   subgraph Browser
     SPA[SolidJS 2.0 SPA]
   end
-  subgraph Container["testate container (Bun 1.4)"]
+  subgraph Container["testate container (Bun 1.5)"]
     Hono[Hono API /api/v1]
     Static[Static SPA server]
     Jobs[Job dispatcher]

@@ -24,11 +24,11 @@
     "build:demo": "bun run --cwd apps/web build:demo",
     "build:api": "bun run --cwd apps/api build",
     "start": "bun apps/api/dist/index.js",
-    "type-check": "tsc --noEmit -p packages/shared/tsconfig.json && tsc --noEmit -p apps/api/tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json && tsc --noEmit -p apps/web/tsconfig.node.json && tsc --noEmit -p e2e/tsconfig.json && tsc --noEmit -p apps/web/demo/tsconfig.json && tsc --noEmit -p apps/web/demo/tsconfig.page.json",
-    "lint": "oxlint apps packages scripts e2e playwright.config.ts",
-    "lint:fix": "oxlint --fix apps packages scripts e2e playwright.config.ts",
-    "fmt": "oxfmt --check",
-    "fmt:fix": "oxfmt .",
+    "type-check": "bun check --no-script -p packages/shared/tsconfig.json && bun check --no-script -p apps/api/tsconfig.json && bun check --no-script -p apps/web/tsconfig.json && bun check --no-script -p apps/web/tsconfig.node.json && bun check --no-script -p e2e/tsconfig.json && bun check --no-script -p apps/web/demo/tsconfig.json && bun check --no-script -p apps/web/demo/tsconfig.page.json",
+    "lint": "bun lint --no-script apps packages scripts e2e playwright.config.ts",
+    "lint:fix": "bun lint --no-script --fix apps packages scripts e2e playwright.config.ts",
+    "fmt": "bun fmt --no-script --check",
+    "fmt:fix": "bun fmt --no-script",
     "test": "bun test --parallel",
     "smoke": "bun scripts/smoke.ts",
     "seed:dev": "bun apps/api/scripts/seed-dev.ts",
@@ -46,14 +46,11 @@
   "devDependencies": {
     "@oxlint/plugins": "1.96.0",
     "@playwright/test": "1.65.2",
-    "@types/bun": "1.4.2",
+    "@types/bun": "1.5.0",
     "@types/node": "26.6.11",
     "eslint-plugin-solid": "0.20.1",
     "fast-check": "4.11.0",
-    "lefthook": "2.3.1",
-    "oxfmt": "0.81.0",
-    "oxlint": "1.96.0",
-    "typescript": "7.0.2"
+    "lefthook": "2.3.1"
   },
   "overrides": {
     "source-map-js": "1.2.2"

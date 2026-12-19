@@ -3,17 +3,21 @@ import { describe, expect, it } from "bun:test";
 import { PG, createAdaptersHarness, createSettled } from "../../../test/adapters.ts";
 import { removeAdapter } from "./adapters.removal.ts";
 
+function shopId(h: Awaited<ReturnType<typeof createAdaptersHarness>>): string {
+  const project = h.projectsRepo.bySlug("shop");
+  if (project === null) throw new Error("the harness has no shop project");
+  return project.id;
+}
+
 describe("removing an adapter for good", () => {
   it("drops the row, marks its manifests, and records the system as the one who did it", async () => {
     const h = await createAdaptersHarness();
     const adapter = await createSettled(h, PG);
-    const project = h.projectsRepo.bySlug("shop");
-    expect(project).not.toBeNull();
     const marked = await removeAdapter(
       { repo: h.repo, ingest: h.ingest, audit: h.audit },
       {
         adapter: { id: adapter.id, name: adapter.name },
-        project: { id: project?.id ?? null, slug: "shop" },
+        project: { id: shopId(h), slug: "shop" },
         actor: null,
         details: { reason: "not in testate-core.toml" },
       }

@@ -100,6 +100,9 @@ async function compile(target: Target): Promise<string> {
     "build",
     "--compile",
     `--target=${target.bun}`,
+    // Bun 1.5 carries its linter, formatter and type checker in every executable: 137.7 MB on
+    // macOS arm64 without this, 72.9 MB with it. A removed API throws ERR_FEATURE_REMOVED.
+    "--trim",
     "--minify",
     "--sourcemap=none",
     // The binary reads only the env file the CLI names and the process env, never a stray .env
