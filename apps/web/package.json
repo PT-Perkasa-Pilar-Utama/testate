@@ -31,7 +31,7 @@
     "@tailwindcss/vite": "4.3.5",
     "@types/sql.js": "1.16.1",
     "buffer": "6.0.3",
-    "hono": "4.13.27",
+    "hono": "5.0.3",
     "sql.js": "1.17.0",
     "tailwindcss": "4.3.5",
     "vite": "8.4.4"
