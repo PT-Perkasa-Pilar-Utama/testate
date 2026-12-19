@@ -4,6 +4,7 @@
  * starts it at boot and keeps its log. Commands go through a runner so a test can record them.
  */
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { constants } from "node:os";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -27,11 +28,18 @@ export type Runner = (command: string[], inherit?: boolean) => RunResult;
 
 export type ServiceDeps = { os: Os; run: Runner; binary: string | null; uid: number };
 
+const SIGNAL_NUMBERS = new Map(Object.entries(constants.signals));
+
+/** A command killed by a signal has no exit code; 128 plus the signal is what a shell reports. */
+function exitCodeOf(result: Pick<Bun.SyncSubprocess, "exitCode" | "signalCode">): number {
+  return result.exitCode ?? 128 + (SIGNAL_NUMBERS.get(String(result.signalCode)) ?? 0);
+}
+
 export const spawnRunner: Runner = (command, inherit = false) => {
   const io = inherit ? "inherit" : "pipe";
   const result = Bun.spawnSync(command, { stdout: io, stderr: io, stdin: "inherit" });
   return {
-    code: result.exitCode,
+    code: exitCodeOf(result),
     out: String(result.stdout ?? ""),
     err: String(result.stderr ?? ""),
   };
