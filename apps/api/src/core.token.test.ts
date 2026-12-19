@@ -76,6 +76,16 @@ async function latestReading(app: App, token: string): Promise<{ source: string 
   return v.parse(latest, JSON.parse(text));
 }
 
+/** Asks until the first sample lands, for ten seconds at most. */
+async function firstReading(app: App, token: string): ReturnType<typeof latestReading> {
+  let reading = await latestReading(app, token);
+  for (let tries = 0; reading === null && tries < 40; tries += 1) {
+    await Bun.sleep(250);
+    reading = await latestReading(app, token);
+  }
+  return reading;
+}
+
 // A database on a closed local port: the probe and every sample fail fast, and the sample says so.
 const SAMPLED = `[monitor]
 interval_seconds = 1
@@ -124,11 +134,7 @@ describe("Testate Core's agent token", () => {
     const app = await started(env);
     app.start();
     const { token } = mintCoreToken(loadConfig(env), "new");
-    let reading = await latestReading(app, token);
-    for (let tries = 0; reading === null && tries < 40; tries += 1) {
-      await Bun.sleep(250);
-      reading = await latestReading(app, token);
-    }
+    const reading = await firstReading(app, token);
     expect(reading?.source).toBe("poll");
   });
 });

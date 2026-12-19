@@ -42,23 +42,26 @@ async function status(app: App, method: string, path: string): Promise<number> {
   return (await app.fetch(new Request(`http://core.test${path}`, { method }))).status;
 }
 
+/** Routes of the full product, which Core does not mount. */
+const ABSENT: readonly [method: string, path: string][] = [
+  ["GET", "/"],
+  ["POST", "/api/v1/auth/login"],
+  ["GET", "/api/v1/projects"],
+  ["GET", "/api/v1/users"],
+  ["GET", "/api/v1/jobs"],
+  ["GET", "/api/v1/openapi.json"],
+  ["GET", "/api/v1/docs"],
+  ["GET", "/api/v1/agent/guide"],
+];
+
 describe("Testate Core's boot", () => {
   it("serves health and /mcp and nothing else", async () => {
     const app = await started(coreEnv("[network]\ndeny = []\n"));
     expect(await status(app, "GET", "/api/v1/health/live")).toBe(204);
     // The endpoint is there and asks for an agent token.
     expect(await status(app, "POST", "/api/v1/mcp")).toBe(401);
-    for (const [method, path] of [
-      ["GET", "/"],
-      ["POST", "/api/v1/auth/login"],
-      ["GET", "/api/v1/projects"],
-      ["GET", "/api/v1/users"],
-      ["GET", "/api/v1/jobs"],
-      ["GET", "/api/v1/openapi.json"],
-      ["GET", "/api/v1/docs"],
-      ["GET", "/api/v1/agent/guide"],
-    ])
-      expect([path, await status(app, method ?? "GET", path ?? "/")]).toStrictEqual([path, 404]);
+    for (const [method, path] of ABSENT)
+      expect([path, await status(app, method, path)]).toStrictEqual([path, 404]);
   });
 
   it("refuses core mode without the file's path", async () => {
@@ -69,8 +72,9 @@ describe("Testate Core's boot", () => {
 
   it("stops on a malformed file before it touches the data directory", async () => {
     const env = coreEnv("[monitor]\ninterval = 30\n");
+    const { TESTATE_DATA_DIR: dataDir = "" } = env;
     await expect(boot(env)).rejects.toThrow("monitor.interval");
-    expect(existsSync(join(env["TESTATE_DATA_DIR"] ?? "", "metadata.db"))).toBe(false);
+    expect(existsSync(join(dataDir, "metadata.db"))).toBe(false);
   });
 
   it("refuses to start with no first admin to own its project (decision log Q7)", async () => {

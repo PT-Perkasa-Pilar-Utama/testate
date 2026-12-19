@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { App } from "../index.ts";
 import { writeEnvFile } from "./envfile.ts";
 import type { Os } from "./paths.ts";
-import { restartService, serviceWith } from "./service.ts";
+import { restartService, serviceWith, spawnRunner } from "./service.ts";
 import type { RunResult, ServiceDeps } from "./service.ts";
 
 // docs/decisions/2026-10-10-cli.md, Q1: a per-user unit or LaunchAgent, driven through a runner.
@@ -117,6 +117,13 @@ describe("what testate service refuses", () => {
     await expect(serviceWith(m.ctx(["restart"]), m.deps)).rejects.toThrow(
       "service takes one of: install, uninstall, start, stop, status, logs"
     );
+  });
+});
+
+describe("the runner's exit code", () => {
+  it("is the command's own, and 128 plus the signal for a command a signal ended", () => {
+    expect(spawnRunner(["sh", "-c", "exit 3"]).code).toBe(3);
+    expect(spawnRunner(["sh", "-c", "kill -TERM $$"]).code).toBe(143);
   });
 });
 

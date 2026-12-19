@@ -27,9 +27,9 @@ Type imports: `import type { JSX, ComponentProps } from "@solidjs/web"` for DOM-
 | `Object.keys(x) as K[]` flagged | `require-safety-comment-for-type-assertion` | Export a `readonly K[]` constant and iterate that |
 | Response shape typed by hand next to a valibot schema | duplicated truth | `type X = InferOutput<typeof xSchema>` from `@testate/shared` |
 
-## eslint-plugin-solid v2 under oxlint
+## eslint-plugin-solid v2 under bun lint
 
-`.oxlintrc.json` sets `"settings": { "solid": { "version": 2 } }` and enables:
+`bun lint` reads `.oxlintrc.json`, which sets `"settings": { "solid": { "version": 2 } }` and enables:
 
 | Rule | What it rejects | How to satisfy |
 | --- | --- | --- |

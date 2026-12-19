@@ -1,6 +1,6 @@
 # Testate
 
-Git for your test database. Bun 1.4 monorepo: `apps/api` (Hono), `apps/web` (SolidJS 2 RC), `packages/shared` (valibot contract). Read `docs/technical-specs/_index.md` before changing architecture; cite the spec section in the commit body.
+Git for your test database. Bun 1.5 monorepo: `apps/api` (Hono), `apps/web` (SolidJS 2 RC), `packages/shared` (valibot contract). Read `docs/technical-specs/_index.md` before changing architecture; cite the spec section in the commit body.
 
 ## Commands
 
@@ -8,7 +8,7 @@ Git for your test database. Bun 1.4 monorepo: `apps/api` (Hono), `apps/web` (Sol
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Full gate (run before every hand-off) | `bun run complete-check`                                                                                                                                            |
 | Tests                                 | `bun test` or `bun test apps/api/src/modules/states`                                                                                                                |
-| Lint and format                       | `bun run lint`, `bun run fmt:fix`                                                                                                                                   |
+| Lint and format                       | `bun run lint`, `bun run fmt:fix` (Bun's own linter and formatter, on the oxlint and oxfmt configs)                                                                 |
 | Dev servers                           | `bun run dev` (API :7378, Vite :7379 proxying `/api`)                                                                                                               |
 | Smoke a running API                   | `bun run smoke`                                                                                                                                                     |
 | Seed a dev instance with the demo     | `bun run seed:dev` after the reset and before `bun run dev` (starts its own API if none is up; needs the compose engines; admin keeps the `apps/api/.env` password) |
