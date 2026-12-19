@@ -13,6 +13,16 @@ updates:
         update-types: ["minor", "patch"]
       major:
         update-types: ["major"]
+    ignore:
+      # hono-openapi 1.6 imports a helper hono 5 removed, and installs a hono 4 of its own beside
+      # it. Remove this when a release carries rhinobase/hono-openapi#335. Hono 4 gets security
+      # fixes until the end of April 2027.
+      - dependency-name: "hono"
+        update-types: ["version-update:semver-major"]
+      # 13.0.1 reads its own package.json when it loads, so the bundle and the binary crash at
+      # boot (theophilusx/ssh2-sftp-client#596). Only this version, so the fix is offered.
+      - dependency-name: "ssh2-sftp-client"
+        versions: ["13.0.1"]
   # pm2 for the release smoke test (scripts/binary/smoke-service.sh), pinned by its own lockfile.
   - package-ecosystem: "npm"
     directory: "/scripts/binary/pm2"
