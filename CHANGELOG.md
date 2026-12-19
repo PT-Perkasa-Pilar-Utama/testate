@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.2.0
+
+The same binary now also runs as Testate Core, which gives one agent read-only access to a server's
+databases and logs, and Testate moves to Bun 1.5. Upgrading runs no migration and changes no
+setting.
 
 ### New
 
@@ -18,6 +22,12 @@
 - Testate runs on Bun 1.5.0, with its security fixes for TLS, HTTP, WebSocket and the database
   clients. Bun itself grew, so the downloads did too: 40 to 44 MB for Linux and Windows and 31 to
   34 MB for macOS, up to 6 MB more than 2.1.0. The base of the Docker image is about 40 MB larger.
+
+### Security
+
+- hono 4.13.27 fixes middleware that did not run on some routes with a constrained parameter, and
+  a validator that skipped a body sent with two content types (GHSA-4g8q-x826-x59j,
+  GHSA-j3r2-rrfw-mq2r). Testate uses neither kind of route nor that validator.
 
 ### Fixed
 
