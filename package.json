@@ -44,13 +44,13 @@
     "check:contrast": "bun scripts/check-contrast.ts"
   },
   "devDependencies": {
-    "@oxlint/plugins": "1.96.0",
-    "@playwright/test": "1.65.2",
+    "@oxlint/plugins": "1.98.0",
+    "@playwright/test": "1.66.0",
     "@types/bun": "1.5.0",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "eslint-plugin-solid": "0.20.1",
     "fast-check": "4.11.0",
-    "lefthook": "2.3.1"
+    "lefthook": "2.3.3"
   },
   "overrides": {
     "source-map-js": "1.2.2"
